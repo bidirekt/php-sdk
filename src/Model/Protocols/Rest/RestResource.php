@@ -2,15 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Bidirekt\PhpSdk\Model;
+namespace Bidirekt\PhpSdk\Model\Protocols\Rest;
 
-final class ConsumedResource
+use Bidirekt\PhpSdk\Model\SourceLocation;
+
+final class RestResource
 {
     /**
      * @param list<Response> $responses
      */
     public function __construct(
-        public string $provider,
         public string $method,
         public string $path,
         public ?Body $request,

@@ -7,6 +7,7 @@ namespace Bidirekt\PhpSdk\Command;
 use Bidirekt\PhpSdk\Model\Contract;
 use Bidirekt\PhpSdk\Model\DeclarationsToContract;
 use Bidirekt\PhpSdk\Model\Diagnostic;
+use Bidirekt\PhpSdk\Protocols\Protocols;
 use Bidirekt\PhpSdk\Reader\DirectoryToProject;
 use Bidirekt\PhpSdk\Reader\ProjectToContract;
 use Bidirekt\PhpSdk\Reader\RelativePathToAbsolute;
@@ -48,7 +49,8 @@ final class GenerateCommand
             return new CommandResult(1, DiagnosticsToText::diagnosticToLine($project, '', $cwd));
         }
         $read = ProjectToContract::projectToContract($project);
-        $merged = DeclarationsToContract::declarationsToContract($read->contract);
+        $protocols = Protocols::all();
+        $merged = DeclarationsToContract::declarationsToContract($read->declarations, $protocols);
         $errors = [...$read->errors, ...$merged->errors];
         $diagnostics = DiagnosticsToText::diagnosticsToText($errors, $read->warnings, $cwd);
         if ($errors !== []) {
@@ -67,7 +69,7 @@ final class GenerateCommand
             $output = RelativePathToAbsolute::relativePathToAbsolute($cwd, $options->out);
         }
 
-        return ContractToOutput::contractToOutput($merged->contract, $output, $options->check, $cwd, $diagnostics);
+        return ContractToOutput::contractToOutput($merged->contract, $protocols, $output, $options->check, $cwd, $diagnostics);
     }
 
     private static function isEmpty(Contract $contract): bool

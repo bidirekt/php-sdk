@@ -2,22 +2,42 @@
 
 declare(strict_types=1);
 
-namespace Bidirekt\PhpSdk\Model;
+namespace Bidirekt\PhpSdk\Model\Protocols\Rest;
+
+use Bidirekt\PhpSdk\Model\Diagnostic;
+use Bidirekt\PhpSdk\Model\MergedBlock;
+use Bidirekt\PhpSdk\Model\SideBlock;
+use Bidirekt\PhpSdk\Model\SourceLocation;
 
 final class ResourcesToMerged
 {
     /**
-     * @param list<ProvidedResource> $provides
-     * @return MergedResources<ProvidedResource>
+     * @param non-empty-list<SideBlock> $sideBlocks the REST blocks of one side
      */
-    public static function providedToMerged(array $provides): MergedResources
+    public static function sideBlocksToMerged(array $sideBlocks): MergedBlock
+    {
+        $resources = [];
+        foreach ($sideBlocks as $sideBlock) {
+            if ($sideBlock->block instanceof RestBlock) {
+                array_push($resources, ...$sideBlock->block->resources);
+            }
+        }
+        $provider = $sideBlocks[0]->provider;
+        if ($provider === null) {
+            return self::providedToMerged($resources);
+        }
+
+        return self::consumedToMerged($resources, $provider);
+    }
+
+    /**
+     * @param list<RestResource> $provides
+     */
+    public static function providedToMerged(array $provides): MergedBlock
     {
         $resources = [];
         $errors = [];
-        foreach (self::groupBy(
-            $provides,
-            static fn(ProvidedResource $resource): string => serialize([$resource->method, $resource->path]),
-        ) as $group) {
+        foreach (self::groupBy($provides) as $group) {
             $first = $group[0];
             $resources[] = $first;
             if (count($group) === 1) {
@@ -33,23 +53,19 @@ final class ResourcesToMerged
             }
         }
 
-        return new MergedResources($resources, $errors);
+        return new MergedBlock(new RestBlock($resources), $errors);
     }
 
     /**
-     * @param list<ConsumedResource> $consumes
-     * @return MergedResources<ConsumedResource>
+     * @param list<RestResource> $consumes
      */
-    public static function consumedToMerged(array $consumes): MergedResources
+    public static function consumedToMerged(array $consumes, string $provider): MergedBlock
     {
         $resources = [];
         $errors = [];
-        foreach (self::groupBy(
-            $consumes,
-            static fn(ConsumedResource $resource): string => serialize([$resource->provider, $resource->method, $resource->path]),
-        ) as $group) {
+        foreach (self::groupBy($consumes) as $group) {
             $first = $group[0];
-            $resource = sprintf('"%s %s" consumed from "%s"', $first->method, $first->path, $first->provider);
+            $resource = sprintf('"%s %s" consumed from "%s"', $first->method, $first->path, $provider);
             foreach (array_slice($group, 1) as $other) {
                 $conflict = self::requestsToConflict($first, $other, $resource);
                 if ($conflict !== null) {
@@ -80,8 +96,7 @@ final class ResourcesToMerged
                     $errors[] = new Diagnostic($message, $response->body->location);
                 }
             }
-            $resources[] = new ConsumedResource(
-                $first->provider,
+            $resources[] = new RestResource(
                 $first->method,
                 $first->path,
                 $first->request,
@@ -90,13 +105,13 @@ final class ResourcesToMerged
             );
         }
 
-        return new MergedResources($resources, $errors);
+        return new MergedBlock(new RestBlock($resources), $errors);
     }
 
     /**
      * @return array{string, SourceLocation, SourceLocation}|null
      */
-    private static function requestsToConflict(ConsumedResource $first, ConsumedResource $other, string $resource): ?array
+    private static function requestsToConflict(RestResource $first, RestResource $other, string $resource): ?array
     {
         if ($first->request === null && $other->request === null) {
             return null;
@@ -124,7 +139,7 @@ final class ResourcesToMerged
         ];
     }
 
-    private static function requestToLocation(ConsumedResource $resource): SourceLocation
+    private static function requestToLocation(RestResource $resource): SourceLocation
     {
         if ($resource->request === null) {
             return $resource->location;
@@ -143,16 +158,14 @@ final class ResourcesToMerged
     }
 
     /**
-     * @template T
-     * @param list<T> $items
-     * @param callable(T): string $itemToKey
-     * @return array<string, non-empty-list<T>>
+     * @param list<RestResource> $resources
+     * @return array<string, non-empty-list<RestResource>>
      */
-    private static function groupBy(array $items, callable $itemToKey): array
+    private static function groupBy(array $resources): array
     {
         $groups = [];
-        foreach ($items as $item) {
-            $groups[$itemToKey($item)][] = $item;
+        foreach ($resources as $resource) {
+            $groups[serialize([$resource->method, $resource->path])][] = $resource;
         }
 
         return $groups;

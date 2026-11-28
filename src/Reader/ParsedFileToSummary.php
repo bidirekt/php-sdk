@@ -56,7 +56,7 @@ final class ParsedFileToSummary
             $classes[] = $reader->classes[spl_object_id($node)] = $reader->classToSummary($node);
         }
         $handlers = [];
-        foreach (HandlersToResources::fileToHandlers($file) as $function) {
+        foreach (FunctionsToSchemas::fileToFunctions($file) as $function) {
             $attributes = $reader->nodeToAttributes($function);
             if ($attributes !== []) {
                 $handlers[] = $attributes;

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Bidirekt\PhpSdk\Reader;
 
-use Bidirekt\PhpSdk\Model\Contract;
+use Bidirekt\PhpSdk\Model\Declarations;
 use Bidirekt\PhpSdk\Model\Diagnostic;
+use Bidirekt\PhpSdk\Protocols\RestProtocol;
+use Bidirekt\PhpSdk\Reader\Protocols\Rest\HandlersToResources;
+use Bidirekt\PhpSdk\Reader\Protocols\Rest\TagsToResources;
 
 final class ProjectToContract
 {
@@ -22,7 +25,9 @@ final class ProjectToContract
         $tagErrors = [];
         $tagWarnings = [];
         $schemaTags = new SchemaTags();
-        $tagHandlers = new ReadResult(new Contract(), [], []);
+        $restTags = new ProtocolRead();
+        $handlerSchemas = [];
+        $handlerErrors = [];
         $tagBodyClasses = new TagBodyClasses();
         $attributeErrors = [];
         $attributeWarnings = [];
@@ -46,17 +51,16 @@ final class ProjectToContract
             $summaries[] = $summary;
             $classes->addFileSummary($summary);
             $schemaTags->addProjectFile($summary);
-            $fileHandlers = TagsToResources::commentsToResources($fileTagged->comments, $tagBodyClasses);
-            array_push($tagHandlers->contract->provides, ...$fileHandlers->contract->provides);
-            array_push($tagHandlers->contract->consumes, ...$fileHandlers->contract->consumes);
-            array_push($tagHandlers->contract->schemas, ...$fileHandlers->contract->schemas);
-            array_push($tagHandlers->errors, ...$fileHandlers->errors);
+            $fileHandlers = CommentsToHandlers::commentsToHandlers($fileTagged->comments);
+            array_push($handlerSchemas, ...$fileHandlers->schemas);
+            array_push($handlerErrors, ...$fileHandlers->errors);
+            $restTags->addRead(TagsToResources::commentsToResources($fileHandlers->protocolComments(RestProtocol::NAME), $tagBodyClasses));
             array_push($attributeErrors, ...SdkAttributes::fileToMissingUseErrors($read));
             array_push($attributeErrors, ...SdkAttributes::fileToRenamedErrors($read));
             array_push($attributeWarnings, ...SdkAttributes::fileToMisplacedWarnings($read));
         }
         if ($syntaxErrors !== []) {
-            return new ReadResult(new Contract(), $syntaxErrors, $projectFiles->warnings);
+            return new ReadResult(new Declarations(), $syntaxErrors, $projectFiles->warnings);
         }
         $evaluator = new ConstantExpressionToValue($classes);
         $schemaClasses = new SchemaClasses($evaluator, $schemaTags);
@@ -64,17 +68,19 @@ final class ProjectToContract
         $declaredTypes = new DeclaredTypeToSchemaNode($types);
         $declaredFields = new FieldsToProperties($declaredTypes);
         $schemas = ClassesToSchemas::filesToSchemas($summaries, $classes, $schemaClasses, $schemaTags, $evaluator, new FieldToSchemaNode($types, $declaredTypes), $declaredFields);
-        $handlers = (new HandlersToResources($evaluator, $types, $declaredFields))->filesToResources($summaries);
+        [$functionSchemas, $functionErrors] = (new FunctionsToSchemas($evaluator, $declaredFields))->filesToSchemas($summaries);
+        $rest = (new HandlersToResources($evaluator, $types))->filesToResources($summaries);
+        $rest->addRead($restTags);
         $warnings = [...$projectFiles->warnings, ...$tagWarnings, ...$schemaTags->warnings, ...$schemas->warnings, ...$attributeWarnings];
-        $contract = new Contract(
-            [...$handlers->contract->provides, ...$tagHandlers->contract->provides],
-            [...$handlers->contract->consumes, ...$tagHandlers->contract->consumes],
-            [...$schemas->contract->schemas, ...$handlers->contract->schemas, ...$tagHandlers->contract->schemas, ...$schemaClasses->enumSchemas()],
+        $declarations = new Declarations(
+            [],
+            [...$schemas->declarations->schemas, ...$functionSchemas, ...$rest->derived, ...$handlerSchemas, ...$schemaClasses->enumSchemas()],
         );
-        [$classSchemas, $bodyErrors] = $tagBodyClasses->bodiesToErrors($contract->schemas, $classes, $schemaClasses);
-        array_push($contract->schemas, ...$classSchemas);
-        $errors = [...$attributeErrors, ...$tagErrors, ...$schemaTags->errors, ...$schemas->errors, ...$handlers->errors, ...$tagHandlers->errors, ...$bodyErrors];
+        $declarations->addBlocks(RestProtocol::NAME, $rest->blocks);
+        [$classSchemas, $bodyErrors] = $tagBodyClasses->bodiesToErrors($declarations->schemas, $classes, $schemaClasses);
+        array_push($declarations->schemas, ...$classSchemas);
+        $errors = [...$attributeErrors, ...$tagErrors, ...$schemaTags->errors, ...$schemas->errors, ...$functionErrors, ...$handlerErrors, ...$rest->errors, ...$bodyErrors];
 
-        return new ReadResult($contract, $errors, $warnings);
+        return new ReadResult($declarations, $errors, $warnings);
     }
 }

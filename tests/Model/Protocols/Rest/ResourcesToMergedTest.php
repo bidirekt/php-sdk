@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Bidirekt\PhpSdk\Tests\Model;
+namespace Bidirekt\PhpSdk\Tests\Model\Protocols\Rest;
 
-use Bidirekt\PhpSdk\Model\Body;
-use Bidirekt\PhpSdk\Model\ConsumedResource;
 use Bidirekt\PhpSdk\Model\Diagnostic;
-use Bidirekt\PhpSdk\Model\ProvidedResource;
-use Bidirekt\PhpSdk\Model\ResourcesToMerged;
-use Bidirekt\PhpSdk\Model\Response;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\Body;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\ResourcesToMerged;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\Response;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\RestBlock;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\RestResource;
 use Bidirekt\PhpSdk\Model\SourceLocation;
 use PHPUnit\Framework\TestCase;
 
@@ -22,23 +22,13 @@ final class ResourcesToMergedTest extends TestCase
         $merged = ResourcesToMerged::consumedToMerged([
             self::charges(1, [self::response(201, 'Charge', 2), self::response(402, null, 3)]),
             self::charges(10, [self::response(201, 'Charge', 11), self::response(409, null, 12)]),
-        ]);
+        ], 'payments_api');
 
         self::assertSame([], $merged->errors);
         self::assertEquals(
-            [self::charges(1, [self::response(201, 'Charge', 2), self::response(402, null, 3), self::response(409, null, 12)])],
-            $merged->resources,
+            new RestBlock([self::charges(1, [self::response(201, 'Charge', 2), self::response(402, null, 3), self::response(409, null, 12)])]),
+            $merged->block,
         );
-    }
-
-    public function testKeepsResourcesOfDifferentProvidersApart(): void
-    {
-        $other = new ConsumedResource('billing_api', 'POST', '/charges', null, [], new SourceLocation(self::CLIENT, 10));
-
-        $merged = ResourcesToMerged::consumedToMerged([self::charges(1, []), $other]);
-
-        self::assertSame([], $merged->errors);
-        self::assertEquals([self::charges(1, []), $other], $merged->resources);
     }
 
     public function testRejectsTheSameStatusWithDifferentSchemasAtBothPlaces(): void
@@ -46,7 +36,7 @@ final class ResourcesToMergedTest extends TestCase
         $merged = ResourcesToMerged::consumedToMerged([
             self::charges(1, [self::response(201, 'Charge', 2)]),
             self::charges(10, [self::response(201, null, 11)]),
-        ]);
+        ], 'payments_api');
 
         $message = 'response 201 of "POST /charges" consumed from "payments_api" is declared as "Charge" and null: declare one schema with every field the service reads';
         self::assertEquals(
@@ -63,7 +53,7 @@ final class ResourcesToMergedTest extends TestCase
         $merged = ResourcesToMerged::consumedToMerged([
             self::charges(1, [], new Body('NewCharge', new SourceLocation(self::CLIENT, 2))),
             self::charges(10, [], new Body(null, new SourceLocation(self::CLIENT, 11))),
-        ]);
+        ], 'payments_api');
 
         $message = 'request of "POST /charges" consumed from "payments_api" is declared as "NewCharge" and null: declare the same request in every handler';
         self::assertEquals(
@@ -80,7 +70,7 @@ final class ResourcesToMergedTest extends TestCase
         $merged = ResourcesToMerged::consumedToMerged([
             self::charges(1, []),
             self::charges(10, [], new Body('NewCharge', new SourceLocation(self::CLIENT, 11))),
-        ]);
+        ], 'payments_api');
 
         $message = 'request of "POST /charges" consumed from "payments_api" is declared in one handler and not in another: declare the same request in every handler';
         self::assertEquals(
@@ -104,7 +94,7 @@ final class ResourcesToMergedTest extends TestCase
             ],
             $merged->errors,
         );
-        self::assertEquals([self::pets(1)], $merged->resources);
+        self::assertEquals(new RestBlock([self::pets(1)]), $merged->block);
     }
 
     private static function response(int $status, ?string $schema, int $line): Response
@@ -115,13 +105,13 @@ final class ResourcesToMergedTest extends TestCase
     /**
      * @param list<Response> $responses
      */
-    private static function charges(int $line, array $responses, ?Body $request = null): ConsumedResource
+    private static function charges(int $line, array $responses, ?Body $request = null): RestResource
     {
-        return new ConsumedResource('payments_api', 'POST', '/charges', $request, $responses, new SourceLocation(self::CLIENT, $line));
+        return new RestResource('POST', '/charges', $request, $responses, new SourceLocation(self::CLIENT, $line));
     }
 
-    private static function pets(int $line): ProvidedResource
+    private static function pets(int $line): RestResource
     {
-        return new ProvidedResource('GET', '/pets', null, [], new SourceLocation('src/Pets.php', $line));
+        return new RestResource('GET', '/pets', null, [], new SourceLocation('src/Pets.php', $line));
     }
 }

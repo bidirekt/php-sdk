@@ -2,82 +2,67 @@
 
 declare(strict_types=1);
 
-namespace Bidirekt\PhpSdk\Reader;
+namespace Bidirekt\PhpSdk\Reader\Protocols\Rest;
 
 use Bidirekt\PhpSdk\BidirektRestConsumer;
-use Bidirekt\PhpSdk\BidirektSchema;
-use Bidirekt\PhpSdk\Model\Body;
-use Bidirekt\PhpSdk\Model\ConsumedResource;
-use Bidirekt\PhpSdk\Model\Contract;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\Model\Diagnostic;
 use Bidirekt\PhpSdk\Model\NamedSchema;
-use Bidirekt\PhpSdk\Model\ObjectNode;
-use Bidirekt\PhpSdk\Model\ProvidedResource;
-use Bidirekt\PhpSdk\Model\Response;
-use Bidirekt\PhpSdk\Model\SchemaNames;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\Body;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\Response;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\RestBlock;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\RestResource;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\SchemaNames;
+use Bidirekt\PhpSdk\Model\SideBlock;
 use Bidirekt\PhpSdk\Model\SourceLocation;
-use PhpParser\Node\FunctionLike;
+use Bidirekt\PhpSdk\Reader\AttributeArguments;
+use Bidirekt\PhpSdk\Reader\ConstantArray;
+use Bidirekt\PhpSdk\Reader\ConstantExpressionToValue;
+use Bidirekt\PhpSdk\Reader\ConstantValue;
+use Bidirekt\PhpSdk\Reader\FileSummary;
+use Bidirekt\PhpSdk\Reader\ProtocolRead;
+use Bidirekt\PhpSdk\Reader\SdkAttribute;
+use Bidirekt\PhpSdk\Reader\SdkAttributes;
+use Bidirekt\PhpSdk\Reader\TypeToSchemaNode;
 
 /**
  * Reads `#[BidirektRestProvider]` and `#[BidirektRestConsumer]` on methods, functions, closures and arrow
- * functions into resources, and their `#[BidirektSchema(name:, fields:)]` into schemas, each where it is
- * written: a handler in a trait or a parent counts once.
+ * functions into resources, each where it is written: a handler in a trait or a parent counts once.
  */
 final class HandlersToResources
 {
+    public const CLASSES = [BidirektRestProvider::class, BidirektRestConsumer::class];
+
     public function __construct(
         private ConstantExpressionToValue $evaluator,
         private TypeToSchemaNode $types,
-        private FieldsToProperties $declaredFields,
     ) {}
 
     /**
      * @param list<FileSummary> $files the project files that mention the SDK
-     * @return ReadResult the resources, the lists their bodies declare and the schemas declared on handlers
+     * @return ProtocolRead the resources and the lists their bodies declare
      */
-    public function filesToResources(array $files): ReadResult
+    public function filesToResources(array $files): ProtocolRead
     {
-        $contract = new Contract();
-        $errors = [];
+        $read = new ProtocolRead();
         foreach ($files as $file) {
             foreach ($file->handlers as $attributes) {
                 foreach ($attributes as $attribute) {
-                    if ($attribute->name === 'BidirektSchema') {
-                        [$schema, $schemaErrors] = $this->attributeToSchema($attribute);
-                        array_push($errors, ...$schemaErrors);
-                        if ($schema !== null) {
-                            $contract->schemas[] = $schema;
-                        }
+                    if (!in_array($attribute->class, self::CLASSES, true)) {
+                        continue;
+                    }
+                    $attributeRead = $this->attributeToDeclarations($attribute);
+                    if (is_array($attributeRead)) {
+                        array_push($read->errors, ...$attributeRead);
 
                         continue;
                     }
-                    if (!in_array($attribute->class, SdkAttributes::HANDLER_CLASSES, true)) {
-                        continue;
-                    }
-                    $read = $this->attributeToDeclarations($attribute);
-                    if (is_array($read)) {
-                        array_push($errors, ...$read);
-
-                        continue;
-                    }
-                    array_push($contract->provides, ...$read->provides);
-                    array_push($contract->consumes, ...$read->consumes);
-                    array_push($contract->schemas, ...$read->schemas);
+                    $read->addRead($attributeRead);
                 }
             }
         }
 
-        return new ReadResult($contract, $errors, []);
-    }
-
-    /**
-     * The methods, functions, closures and arrow functions of a file, in the order they are written.
-     *
-     * @return list<FunctionLike>
-     */
-    public static function fileToHandlers(ParsedFile $file): array
-    {
-        return $file->nodes->functionLikes;
+        return $read;
     }
 
     public static function methodToUppercaseError(string $method, SourceLocation $location): ?Diagnostic
@@ -102,43 +87,11 @@ final class HandlersToResources
     }
 
     /**
-     * A schema declared on a handler, or on any method or function: named by `name`, its fields from `fields:`.
-     * Once named, it is declared even with errors in its fields, so the references to it still resolve.
-     *
-     * @return array{NamedSchema|null, list<Diagnostic>}
-     */
-    private function attributeToSchema(SdkAttribute $attribute): array
-    {
-        $arguments = $this->evaluator->argumentsToNamedAndErrors($attribute->arguments, SdkAttributes::classToParameters(BidirektSchema::class), '#[BidirektSchema]', $attribute->location);
-        $errors = $arguments->errors;
-        if ($errors !== [] && !isset($arguments->values['name'])) {
-            return [null, $errors];
-        }
-        $name = $arguments->requiredNameArgument(
-            'name',
-            '#[BidirektSchema] on a method or function must declare "name": write #[BidirektSchema(name: \'<name>\', fields: [new BidirektField(\'<field>\', type: …)])]',
-        );
-        if ($name instanceof Diagnostic) {
-            return [null, [...$errors, $name]];
-        }
-        $properties = [];
-        if (isset($arguments->values['fields'])) {
-            [$properties, $fieldErrors] = $this->declaredFields->fieldsToProperties($arguments->values['fields']);
-            array_push($errors, ...$fieldErrors);
-        }
-        if ($properties === [] && $errors === []) {
-            $errors[] = new Diagnostic(sprintf('schema "%s" has no field: declare at least one field in "fields"', $name), $attribute->location);
-        }
-
-        return [new NamedSchema($name, new ObjectNode($properties), $attribute->location), $errors];
-    }
-
-    /**
      * One resource and the lists its bodies declare, or every error of the attribute.
      *
-     * @return Contract|list<Diagnostic>
+     * @return ProtocolRead|list<Diagnostic>
      */
-    private function attributeToDeclarations(SdkAttribute $attribute): Contract|array
+    private function attributeToDeclarations(SdkAttribute $attribute): ProtocolRead|array
     {
         $what = sprintf('#[%s]', $attribute->name);
         $arguments = $this->evaluator->argumentsToNamed($attribute->arguments, SdkAttributes::classToParameters($attribute->class), $what, $attribute->location);
@@ -167,11 +120,9 @@ final class HandlersToResources
         if ($errors !== [] || $method === null || $path === null) {
             return $errors;
         }
-        if ($provider === null) {
-            return new Contract([new ProvidedResource($method, $path, $request, $responses, $attribute->location)], [], $lists);
-        }
+        $resource = new RestResource($method, $path, $request, $responses, $attribute->location);
 
-        return new Contract([], [new ConsumedResource($provider, $method, $path, $request, $responses, $attribute->location)], $lists);
+        return new ProtocolRead([new SideBlock($provider, new RestBlock([$resource]))], $lists);
     }
 
     /**

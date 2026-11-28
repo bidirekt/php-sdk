@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bidirekt\PhpSdk\Model;
+namespace Bidirekt\PhpSdk\Model\Protocols\Rest;
 
 final class Response
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Bidirekt\PhpSdk\Reader;
+namespace Bidirekt\PhpSdk\Reader\Protocols\Rest;
 
-use Bidirekt\PhpSdk\Model\Body;
 use Bidirekt\PhpSdk\Model\NamedSchema;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\Body;
 
 final class HandlerBody
 {

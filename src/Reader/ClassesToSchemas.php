@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Bidirekt\PhpSdk\Reader;
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\Model\Contract;
+use Bidirekt\PhpSdk\Model\Declarations;
 use Bidirekt\PhpSdk\Model\Diagnostic;
 use Bidirekt\PhpSdk\Model\NamedSchema;
 use Bidirekt\PhpSdk\Model\ObjectNode;
@@ -69,7 +69,7 @@ final class ClassesToSchemas
         }
 
         return new ReadResult(
-            new Contract([], [], $schemas),
+            new Declarations([], $schemas),
             $reader->errors,
             $reader->warnings,
         );

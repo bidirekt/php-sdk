@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Bidirekt\PhpSdk\Tests\Model;
+namespace Bidirekt\PhpSdk\Tests\Model\Protocols\Rest;
 
 use Bidirekt\PhpSdk\Model\ArrayNode;
 use Bidirekt\PhpSdk\Model\NamedSchema;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\SchemaNames;
 use Bidirekt\PhpSdk\Model\RefNode;
-use Bidirekt\PhpSdk\Model\SchemaNames;
 use Bidirekt\PhpSdk\Model\SourceLocation;
 use PHPUnit\Framework\TestCase;
 

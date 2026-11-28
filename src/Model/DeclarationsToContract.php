@@ -4,14 +4,29 @@ declare(strict_types=1);
 
 namespace Bidirekt\PhpSdk\Model;
 
+use Bidirekt\PhpSdk\Protocols\Protocol;
+
 final class DeclarationsToContract
 {
-    public static function declarationsToContract(Contract $declarations): ContractResult
+    /**
+     * @param list<Protocol> $protocols
+     */
+    public static function declarationsToContract(Declarations $declarations, array $protocols): ContractResult
     {
         [$schemas, $schemaErrors] = self::declarationsToSchemas($declarations->schemas);
-        $provides = ResourcesToMerged::providedToMerged($declarations->provides);
-        $consumes = ResourcesToMerged::consumedToMerged($declarations->consumes);
-        $contract = new Contract($provides->resources, $consumes->resources, $schemas);
+        $contract = new Contract([], [], $schemas);
+        $mergeErrors = [];
+        foreach ($protocols as $protocol) {
+            foreach (self::blocksToSides($declarations->blocks[$protocol->name()] ?? []) as [$provider, $sideBlocks]) {
+                $merged = $protocol->merge($sideBlocks);
+                array_push($mergeErrors, ...$merged->errors);
+                if ($provider === null) {
+                    $contract->provides[$protocol->name()] = $merged->block;
+                } else {
+                    $contract->consumes[$provider][$protocol->name()] = $merged->block;
+                }
+            }
+        }
         $declared = [];
         foreach ($declarations->schemas as $schema) {
             $declared[$schema->name] = true;
@@ -24,10 +39,37 @@ final class DeclarationsToContract
         return new ContractResult($contract, [
             ...$schemaErrors,
             ...$duplicateFields,
-            ...$provides->errors,
-            ...$consumes->errors,
-            ...self::contractToMissingReferences($contract, $declared),
+            ...$mergeErrors,
+            ...self::contractToMissingReferences($contract, $protocols, $declared),
         ]);
+    }
+
+    /**
+     * The blocks grouped by side, the provides side first, then each provider in the order it is first consumed.
+     *
+     * @param list<SideBlock> $blocks
+     * @return list<array{string|null, non-empty-list<SideBlock>}>
+     */
+    private static function blocksToSides(array $blocks): array
+    {
+        $provided = [];
+        $consumed = [];
+        foreach ($blocks as $block) {
+            if ($block->provider === null) {
+                $provided[] = $block;
+            } else {
+                $consumed[$block->provider][] = $block;
+            }
+        }
+        $sides = [];
+        if ($provided !== []) {
+            $sides[] = [null, $provided];
+        }
+        foreach ($consumed as $provider => $own) {
+            $sides[] = [(string) $provider, $own];
+        }
+
+        return $sides;
     }
 
     /**
@@ -128,20 +170,20 @@ final class DeclarationsToContract
     }
 
     /**
+     * @param list<Protocol> $protocols
      * @param array<string, true> $declared
      * @return list<Diagnostic>
      */
-    private static function contractToMissingReferences(Contract $contract, array $declared): array
+    private static function contractToMissingReferences(Contract $contract, array $protocols, array $declared): array
     {
         $references = [];
-        foreach ([...$contract->provides, ...$contract->consumes] as $resource) {
-            $bodies = array_map(static fn(Response $response): Body => $response->body, $resource->responses);
-            if ($resource->request !== null) {
-                array_unshift($bodies, $resource->request);
-            }
-            foreach ($bodies as $body) {
-                if ($body->schema !== null) {
-                    $references[] = [$body->schema, $body->location];
+        foreach ([$contract->provides, ...array_values($contract->consumes)] as $blocks) {
+            foreach ($protocols as $protocol) {
+                if (!isset($blocks[$protocol->name()])) {
+                    continue;
+                }
+                foreach ($protocol->references($blocks[$protocol->name()]) as $reference) {
+                    $references[] = [$reference->schema, $reference->location];
                 }
             }
         }
