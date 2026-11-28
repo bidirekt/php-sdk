@@ -123,7 +123,7 @@ final class ConstantExpressionToValue
         if ($argument->name !== null) {
             if (!in_array($argument->name, $parameters, true)) {
                 $hint = '';
-                if (in_array($argument->name, GraphqlExtra::FIELD_OPTIONS, true) && $parameters === SdkAttributes::classToParameters(BidirektField::class)) {
+                if (in_array($argument->name, GraphqlExtra::FIELD_OPTIONS, true) && $what === sprintf('#[%s]', SchemaNaming::classToShortName(BidirektField::class))) {
                     $hint = '; for GraphQL, use #[BidirektGraphqlField]';
                 }
 

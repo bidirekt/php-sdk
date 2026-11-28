@@ -21,6 +21,11 @@ final class Pet
     public array $reviews;
 }
 
+#[BidirektSchema(name: 'Sitter', fields: [new BidirektField('bornAt', type: 'string', scalar: 'DateTime')])]
+function sitter(): void
+{
+}
+
 /** @bidirekt schema */
 final class Owner
 {
