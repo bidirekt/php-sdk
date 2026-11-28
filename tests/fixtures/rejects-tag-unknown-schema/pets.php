@@ -11,7 +11,7 @@ final class Pet
 }
 
 /**
- * @bidirekt provides GET /pets/*
+ * @bidirekt rest provides GET /pets/*
  * @bidirekt response 200 Pet
  */
 function findPet(): void
@@ -19,7 +19,7 @@ function findPet(): void
 }
 
 /**
- * @bidirekt provides POST /pets
+ * @bidirekt rest provides POST /pets
  * @bidirekt request NewPet
  * @bidirekt response 201 PetResponse
  */
@@ -28,7 +28,7 @@ function createPet(): void
 }
 
 /**
- * @bidirekt provides GET /pets
+ * @bidirekt rest provides GET /pets
  * @bidirekt response 200 Puppy[]
  */
 function listPets(): void
@@ -36,7 +36,7 @@ function listPets(): void
 }
 
 /**
- * @bidirekt provides GET /owners
+ * @bidirekt rest provides GET /owners
  * @bidirekt response 200 \
  */
 function listOwners(): void
@@ -44,7 +44,7 @@ function listOwners(): void
 }
 
 /**
- * @bidirekt provides POST /owners
+ * @bidirekt rest provides POST /owners
  * @bidirekt request namespace\
  */
 function createOwner(): void

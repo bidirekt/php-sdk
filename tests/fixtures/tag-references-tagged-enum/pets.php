@@ -8,7 +8,7 @@ enum Status: string
 }
 
 /**
- * @bidirekt provides GET /pets/status
+ * @bidirekt rest provides GET /pets/status
  * @bidirekt response 200 PetStatus
  */
 function findStatus(): Status

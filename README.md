@@ -170,7 +170,7 @@ final class Rating
 }
 ```
 
-`#[BidirektProvider]` on a handler declares what it provides. Slim routes `/pets/{id}` to `show`, and the path is declared `/pets/*`: a `*` for each dynamic segment, never the framework's placeholder.
+`#[BidirektRestProvider]` on a handler declares what it provides. Slim routes `/pets/{id}` to `show`, and the path is declared `/pets/*`: a `*` for each dynamic segment, never the framework's placeholder.
 
 `src/PetController.php`
 ```php
@@ -178,7 +178,7 @@ final class Rating
 
 namespace App;
 
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -186,7 +186,7 @@ final class PetController
 {
     public function __construct(private PetRepository $pets) {}
 
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'GET',
         path: '/pets/*',
         responses: [
@@ -207,7 +207,7 @@ final class PetController
         return self::json($response, $pet);
     }
 
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'POST',
         path: '/pets',
         request: NewPet::class,
@@ -237,7 +237,7 @@ final class PetController
 }
 ```
 
-`#[BidirektConsumer]` declares what a client consumes, and from which provider:
+`#[BidirektRestConsumer]` declares what a client consumes, and from which provider:
 
 `src/ReviewsClient.php`
 ```php
@@ -245,14 +245,14 @@ final class PetController
 
 namespace App;
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use GuzzleHttp\Client;
 
 final class ReviewsClient
 {
     public function __construct(private Client $http) {}
 
-    #[BidirektConsumer(
+    #[BidirektRestConsumer(
         provider: 'petstore_reviews',
         method: 'GET',
         path: '/ratings/*',
@@ -278,7 +278,7 @@ final class ReviewsClient
 }
 ```
 
-Tags say the same in `/** */` docblocks, for code that can't use attributes or prefers docblocks. A service can mix both forms, never on the same handler, schema or field, so here `Pet` and `PetController` switch to tags and the other classes keep their attributes. A tag names a schema by its name in the contract, and `ReviewsClient` would declare `@bidirekt consumes petstore_reviews GET /ratings/*` with the same `@bidirekt response` lines:
+Tags say the same in `/** */` docblocks, for code that can't use attributes or prefers docblocks. A service can mix both forms, never on the same handler, schema or field, so here `Pet` and `PetController` switch to tags and the other classes keep their attributes. A tag names a schema by its name in the contract, and `ReviewsClient` would declare `@bidirekt rest consumes petstore_reviews GET /ratings/*` with the same `@bidirekt response` lines:
 
 `src/Pet.php`
 ```php
@@ -341,7 +341,7 @@ final class PetController
     public function __construct(private PetRepository $pets) {}
 
     /**
-     * @bidirekt provides GET /pets/*
+     * @bidirekt rest provides GET /pets/*
      * @bidirekt response 200 Pet
      * @bidirekt response 404
      */
@@ -359,7 +359,7 @@ final class PetController
     }
 
     /**
-     * @bidirekt provides POST /pets
+     * @bidirekt rest provides POST /pets
      * @bidirekt request NewPet
      * @bidirekt response 201 Pet
      * @bidirekt response 400
@@ -500,14 +500,14 @@ A body with no class to annotate, like an array a handler builds or a Laravel AP
 namespace App;
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
 final class StatsController
 {
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'GET',
         path: '/stats',
         responses: [200 => 'PetStats'],
@@ -545,7 +545,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 final class StatsController
 {
     /**
-     * @bidirekt provides GET /stats
+     * @bidirekt rest provides GET /stats
      * @bidirekt response 200 PetStats
      *
      * @bidirekt schema PetStats
@@ -626,12 +626,12 @@ Each error goes to stderr as `file:line message`, with the file relative to the 
 
 `generate` recognizes an attribute by its full name, `Bidirekt\PhpSdk\BidirektField` and the others, after it resolves the file's `use`, alias and namespace; a `#[BidirektField]` without its `use` is an error. Written without names, the arguments follow the order below.
 
-| Attribute            | Goes on                                                                                                       | Arguments                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `#[BidirektSchema]`  | a class, an enum with string values, or a handler ([without a class](#schemas-without-a-class))               | `name`, `fields`                                                             |
-| `#[BidirektField]`   | a property or a promoted constructor parameter, or `new BidirektField(...)` in `fields:`                      | `name`, `type`, `items`, `values`, `optional`, `nullable`, `description`, `union` |
-| `#[BidirektProvider]` | a method, a function, a closure or an arrow function                                                         | `method`, `path`, `responses`, `request`                                     |
-| `#[BidirektConsumer]` | a method, a function, a closure or an arrow function                                                         | `provider`, `method`, `path`, `responses`, `request`                         |
+| Attribute                 | Goes on                                                                                         | Arguments                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `#[BidirektSchema]`       | a class, an enum with string values, or a handler ([without a class](#schemas-without-a-class)) | `name`, `fields`                                                                  |
+| `#[BidirektField]`        | a property or a promoted constructor parameter, or `new BidirektField(...)` in `fields:`        | `name`, `type`, `items`, `values`, `optional`, `nullable`, `description`, `union` |
+| `#[BidirektRestProvider]` | a method, a function, a closure or an arrow function                                            | `method`, `path`, `responses`, `request`                                          |
+| `#[BidirektRestConsumer]` | a method, a function, a closure or an arrow function                                            | `provider`, `method`, `path`, `responses`, `request`                              |
 
 An argument is read from the code, never run: a literal, an array, `X::class`, a class constant (also from a class or interface in `vendor/`), or `Enum::Case->value`, which PHP accepts in an attribute from 8.2. A status is an integer or a class constant that holds one, like `StatusCodeInterface::STATUS_OK`. Anything else, like a concatenation or a global constant, stops `generate`, as does a misspelled argument name or a missing required one.
 
@@ -670,15 +670,15 @@ Without a request (no `request` argument, no `@bidirekt request`), the resource 
 
 A tag is `@bidirekt <keyword>` at the start of a line of a `/** */` docblock, with its arguments separated by spaces:
 
-| Tag                                              | Goes                                                                         |
-| ------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `@bidirekt schema` or `@bidirekt schema name=PetResponse` | above a class or an enum with string values                         |
-| `@bidirekt field [key=value ...]`                | above a property, or a promoted constructor parameter                        |
-| `@bidirekt schema <Name>` and `@bidirekt field <name> type=...` | in a handler's docblock ([without a class](#schemas-without-a-class)) |
-| `@bidirekt provides <METHOD> <path>`             | above a method, a function, a closure, or a route call like `$app->get(...)` or `Route::get(...)` |
-| `@bidirekt consumes <provider> <METHOD> <path>`  | the same                                                                     |
-| `@bidirekt request [schema]`                     | after `provides` or `consumes`; with no schema, `request: ~`                 |
-| `@bidirekt response <status> [schema]`           | after `provides` or `consumes`, one per status                               |
+| Tag                                                             | Goes                                                                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `@bidirekt schema` or `@bidirekt schema name=PetResponse`       | above a class or an enum with string values                                                       |
+| `@bidirekt field [key=value ...]`                               | above a property, or a promoted constructor parameter                                             |
+| `@bidirekt schema <Name>` and `@bidirekt field <name> type=...` | in a handler's docblock ([without a class](#schemas-without-a-class))                             |
+| `@bidirekt rest provides <METHOD> <path>`                       | above a method, a function, a closure, or a route call like `$app->get(...)` or `Route::get(...)` |
+| `@bidirekt rest consumes <provider> <METHOD> <path>`            | the same                                                                                          |
+| `@bidirekt request [schema]`                                    | after `rest provides` or `rest consumes`; with no schema, `request: ~`                            |
+| `@bidirekt response <status> [schema]`                          | after `rest provides` or `rest consumes`, one per status                                          |
 
 - Only a `description` value is quoted, and it holds ASCII letters and digits with single spaces between words, as in the attribute; only a `union=` value is grouped in `{...}` (spaces inside it are optional); quotes or braces anywhere else stop `generate`. `items=` and `values=` take a primitive or a schema name: a tag doesn't nest, so a list of lists needs the PHPDoc.
 - In a path, write a `*` followed by another segment as `*\/` (`/pets/*\/photos`): a bare `*/` would end the docblock. `generate` reads `*\/` as `*/`.
@@ -750,7 +750,7 @@ A schema class takes the annotated fields of its parent classes, whether or not 
 - `schema "PetCollection" is not declared: reference a schema by its name in the contract`
 - `schema name "Pet" is declared more than once: give each schema a distinct name`
 - `method "get" must be uppercase: write "GET"`
-- `#[BidirektProvider] and "@bidirekt provides GET /pets/*" are both on this handler: keep one`
+- `#[BidirektRestProvider] and "@bidirekt rest provides GET /pets/*" are both on this handler: keep one`
 - `#[BidirektField] resolves to "App\BidirektField", so it is not read: write use Bidirekt\PhpSdk\BidirektField`
 - `cannot find class "Acme\Model\Entity" in the project, and the vendor folder is not installed: run composer install`
 

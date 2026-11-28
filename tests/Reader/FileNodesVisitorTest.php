@@ -22,7 +22,7 @@ final class FileNodesVisitorTest extends TestCase
 
             final class Shelter
             {
-                #[BidirektProvider(method: 'GET', path: '/pets', responses: [200 => null])]
+                #[BidirektRestProvider(method: 'GET', path: '/pets', responses: [200 => null])]
                 public function pets(): array
                 {
                     return array_map(fn ($pet) => $pet, [Pet::class]);
@@ -43,8 +43,8 @@ final class FileNodesVisitorTest extends TestCase
     public function bodiesThatHoldWhatIsRead(): array
     {
         return [
-            'an attribute' => ["\$app->get('/pets', #[BidirektProvider(method: 'GET', path: '/pets', responses: [200 => null])] fn () => null);"],
-            'a tag' => ["/** @Bidirekt provides GET /pets */\n    \$app->get('/pets', fn () => null);"],
+            'an attribute' => ["\$app->get('/pets', #[BidirektRestProvider(method: 'GET', path: '/pets', responses: [200 => null])] fn () => null);"],
+            'a tag' => ["/** @Bidirekt rest provides GET /pets */\n    \$app->get('/pets', fn () => null);"],
             'a class declaration' => ['class /* declared on demand */ Pet {}'],
         ];
     }

@@ -2,12 +2,12 @@
 
 /**
  * Lists the pets.
- * @bidirekt provides GET /pets
+ * @bidirekt rest provides GET /pets
  * @bidirekt response 200
  * @example
- * @bidirekt provides GET /example
+ * @bidirekt rest provides GET /example
  * @bidirekt response 201
- * @Bidirekt provides GET /typo
+ * @Bidirekt rest provides GET /typo
  * @return void
  */
 function listPets(): void {}
@@ -16,9 +16,9 @@ function listPets(): void {}
  * Documents how to tag a handler.
  * @example
  * ```php
- * /** @bidirekt provides GET /owners *\/
+ * /** @bidirekt rest provides GET /owners *\/
  * ```
  * @example
- * @bidirekt provides GET /owners
+ * @bidirekt rest provides GET /owners
  */
 function documented(): void {}

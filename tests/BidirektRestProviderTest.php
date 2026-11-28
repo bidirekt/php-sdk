@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Bidirekt\PhpSdk\Tests;
 
 use Attribute;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionFunction;
@@ -16,11 +16,11 @@ final class BidirektProviderTest extends TestCase
     public function testStoresTheArgumentsOnAMethod(): void
     {
         $controller = new class {
-            #[BidirektProvider(method: 'GET', path: '/pets/*', responses: [200 => 'Pet', 404 => null])]
+            #[BidirektRestProvider(method: 'GET', path: '/pets/*', responses: [200 => 'Pet', 404 => null])]
             public function find(): void {}
         };
 
-        $attribute = (new ReflectionObject($controller))->getMethod('find')->getAttributes(BidirektProvider::class)[0]->newInstance();
+        $attribute = (new ReflectionObject($controller))->getMethod('find')->getAttributes(BidirektRestProvider::class)[0]->newInstance();
 
         self::assertSame('GET', $attribute->method);
         self::assertSame('/pets/*', $attribute->path);
@@ -30,11 +30,11 @@ final class BidirektProviderTest extends TestCase
 
     public function testTakesTheArgumentsInPositionalOrderAndRepeatsOnAClosure(): void
     {
-        $handler = #[BidirektProvider('POST', '/pets', [201 => 'Pet'], 'NewPet')]
-            #[BidirektProvider('GET', '/pets', [200 => ['list' => 'Pet', 'name' => 'PetCollection']])]
+        $handler = #[BidirektRestProvider('POST', '/pets', [201 => 'Pet'], 'NewPet')]
+            #[BidirektRestProvider('GET', '/pets', [200 => ['list' => 'Pet', 'name' => 'PetCollection']])]
             function (): void {};
 
-        $attributes = (new ReflectionFunction($handler))->getAttributes(BidirektProvider::class);
+        $attributes = (new ReflectionFunction($handler))->getAttributes(BidirektRestProvider::class);
         $create = $attributes[0]->newInstance();
         $list = $attributes[1]->newInstance();
 
@@ -44,7 +44,7 @@ final class BidirektProviderTest extends TestCase
 
     public function testTargetsMethodsAndFunctionsRepeatably(): void
     {
-        $target = (new ReflectionClass(BidirektProvider::class))->getAttributes(Attribute::class)[0]->newInstance();
+        $target = (new ReflectionClass(BidirektRestProvider::class))->getAttributes(Attribute::class)[0]->newInstance();
 
         self::assertSame(Attribute::TARGET_METHOD | Attribute::TARGET_FUNCTION | Attribute::IS_REPEATABLE, $target->flags);
     }

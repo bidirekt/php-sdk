@@ -1,7 +1,7 @@
 <?php
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 #[BidirektSchema]
@@ -27,23 +27,23 @@ final class PetCard
 
 final class PetsController
 {
-    #[BidirektProvider(method: 'GET', path: '/pets/*', responses: [200 => Pet::class, 404 => null])]
+    #[BidirektRestProvider(method: 'GET', path: '/pets/*', responses: [200 => Pet::class, 404 => null])]
     public function find(): void {}
 
-    #[BidirektProvider(method: 'GET', path: '/pets', responses: [200 => [Pet::class]])]
+    #[BidirektRestProvider(method: 'GET', path: '/pets', responses: [200 => [Pet::class]])]
     public function list(): void {}
 
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'GET',
         path: '/pets/featured',
         responses: [200 => ['list' => Pet::class, 'name' => 'PetCollection']],
     )]
     public function featured(): void {}
 
-    #[BidirektProvider(method: 'GET', path: '/pets/*/card', responses: [200 => PetCard::class])]
+    #[BidirektRestProvider(method: 'GET', path: '/pets/*/card', responses: [200 => PetCard::class])]
     public function card(): void {}
 
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'POST',
         path: '/pets',
         request: NewPet::class,
@@ -51,6 +51,6 @@ final class PetsController
     )]
     public function create(): void {}
 
-    #[BidirektProvider(method: 'PUT', path: '/pets/*', request: null, responses: [204 => null])]
+    #[BidirektRestProvider(method: 'PUT', path: '/pets/*', request: null, responses: [204 => null])]
     public function replace(): void {}
 }

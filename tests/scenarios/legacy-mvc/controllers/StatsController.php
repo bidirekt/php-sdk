@@ -3,7 +3,7 @@
 class StatsController extends Controller
 {
     /**
-     * @bidirekt provides GET /stats
+     * @bidirekt rest provides GET /stats
      * @bidirekt response 200 StoreStats
      *
      * @bidirekt schema StoreStats

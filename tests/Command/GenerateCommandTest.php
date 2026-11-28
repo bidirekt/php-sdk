@@ -86,12 +86,12 @@ final class GenerateCommandTest extends TestCase
     public function testNamesTheProjectFolderAndPrintsTheWarningsBeforeANothingToGenerate(): void
     {
         $this->write('apps/api/b.php', "<?php\nnamespace App;\n\nuse Bidirekt\\PhpSdk\\BidirektField;\n\n#[BidirektField]\nfinal class B {}\n");
-        $this->write('apps/api/a.php', "<?php\nnamespace App;\n\nuse Bidirekt\\PhpSdk\\BidirektProvider;\n\n#[BidirektProvider(method: 'GET', path: '/a', responses: [200 => null])]\nfinal class A {}\n");
+        $this->write('apps/api/a.php', "<?php\nnamespace App;\n\nuse Bidirekt\\PhpSdk\\BidirektRestProvider;\n\n#[BidirektRestProvider(method: 'GET', path: '/a', responses: [200 => null])]\nfinal class A {}\n");
 
         self::assertEquals(
             new CommandResult(
                 1,
-                "apps/api/a.php:6 warning: #[BidirektProvider] is on a class, so it is not read: put it on a method, a function or a closure\n"
+                "apps/api/a.php:6 warning: #[BidirektRestProvider] is on a class, so it is not read: put it on a method, a function or a closure\n"
                 . "apps/api/b.php:6 warning: #[BidirektField] is on a class, so it is not read: put it on a property or a promoted constructor parameter\n"
                 . "no bidirekt/php-sdk annotation found in \"apps/api\": nothing to generate\n",
             ),
@@ -194,7 +194,7 @@ final class GenerateCommandTest extends TestCase
         for ($action = 0; $action < 3; $action++) {
             $endpoint = $controller * 3 + $action;
             $actions .= sprintf(
-                "    #[BidirektProvider(method: 'POST', path: '/r%d/*', request: Dto\\Dto%d::class, responses: [201 => Dto\\Dto%d::class, 404 => null, 422 => null])]\n",
+                "    #[BidirektRestProvider(method: 'POST', path: '/r%d/*', request: Dto\\Dto%d::class, responses: [201 => Dto\\Dto%d::class, 404 => null, 422 => null])]\n",
                 $endpoint,
                 ($endpoint + 1) % 400,
                 $endpoint % 400,
@@ -202,7 +202,7 @@ final class GenerateCommandTest extends TestCase
             $actions .= sprintf("    public function action%d(): array\n    {\n        return array_map(fn (\$id) => ['id' => \$id], range(1, 10));\n    }\n\n", $action);
         }
 
-        return sprintf("<?php\n\nnamespace App\\Controller;\n\nuse App\\Dto;\nuse Bidirekt\\PhpSdk\\BidirektProvider;\n\nfinal class Controller%d\n{\n%s}\n", $controller, $actions);
+        return sprintf("<?php\n\nnamespace App\\Controller;\n\nuse App\\Dto;\nuse Bidirekt\\PhpSdk\\BidirektRestProvider;\n\nfinal class Controller%d\n{\n%s}\n", $controller, $actions);
     }
 
     private static function serviceToCode(int $service): string

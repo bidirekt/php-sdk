@@ -1,7 +1,7 @@
 <?php
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 #[BidirektSchema]
@@ -13,7 +13,7 @@ final class Pet
 
 final class PetsController
 {
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'GET',
         path: '/pets/*',
         responses: [
@@ -23,7 +23,7 @@ final class PetsController
     )]
     public function find(): void {}
 
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'GET',
         path: '/pets',
         responses: [

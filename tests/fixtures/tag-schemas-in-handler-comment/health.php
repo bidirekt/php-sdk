@@ -3,7 +3,7 @@
 final class HealthController
 {
     /**
-     * @bidirekt provides GET /health
+     * @bidirekt rest provides GET /health
      * @bidirekt response 200 Health
      *
      * @bidirekt schema Health
@@ -23,7 +23,7 @@ final class HealthController
     }
 
     /**
-     * @bidirekt provides GET /health/checks
+     * @bidirekt rest provides GET /health/checks
      * @bidirekt response 200 HealthCheck[]
      */
     public function healthChecks(): array

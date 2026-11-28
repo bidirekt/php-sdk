@@ -11,7 +11,7 @@ final class Pet
 }
 
 /**
- * @bidirekt provides get /pets/*
+ * @bidirekt rest provides get /pets/*
  * @bidirekt response 200 Pet
  */
 function findPet(): void
@@ -19,7 +19,7 @@ function findPet(): void
 }
 
 /**
- * @bidirekt consumes payments_api Post /charges
+ * @bidirekt rest consumes payments_api Post /charges
  * @bidirekt response 201
  */
 function charge(): void

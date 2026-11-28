@@ -11,10 +11,10 @@ final class Pet
 
 final class PetController
 {
-    #[Bidirekt\PhpSdk\BidirektProvider(method: 'GET', path: '/pets/*', responses: [200 => Pet::class])]
+    #[Bidirekt\PhpSdk\BidirektRestProvider(method: 'GET', path: '/pets/*', responses: [200 => Pet::class])]
     public function show(): void {}
 
-    #[\Bidirekt\PhpSdk\BidirektProvider(method: 'GET', path: '/health', responses: [200 => 'Health'])]
+    #[\Bidirekt\PhpSdk\BidirektRestProvider(method: 'GET', path: '/health', responses: [200 => 'Health'])]
     #[\Bidirekt\PhpSdk\BidirektSchema(name: 'Health', fields: [
         new Bidirekt\PhpSdk\BidirektField('status', type: 'string'),
     ])]

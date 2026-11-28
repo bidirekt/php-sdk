@@ -15,7 +15,7 @@ final class Pet
  * @example
  * @Route("/health")
  * public function health() {}
- * @bidirekt provides GET /health
+ * @bidirekt rest provides GET /health
  * @bidirekt response 200
  */
 function documented(): void {}

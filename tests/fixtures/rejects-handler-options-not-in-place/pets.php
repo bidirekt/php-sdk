@@ -1,8 +1,8 @@
 <?php
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 #[BidirektSchema]
@@ -16,21 +16,21 @@ const LIST_METHOD = 'GET';
 
 final class PetsController
 {
-    #[BidirektProvider(method: LIST_METHOD, path: '/pets', responses: [200 => Pet::class])]
+    #[BidirektRestProvider(method: LIST_METHOD, path: '/pets', responses: [200 => Pet::class])]
     public function list(): void {}
 
-    #[BidirektProvider(method: 'GET', path: 7, responses: [200 => Pet::class])]
+    #[BidirektRestProvider(method: 'GET', path: 7, responses: [200 => Pet::class])]
     public function find(): void {}
 
-    #[BidirektProvider(method: 'POST', path: '/pets', responses: Pet::class)]
+    #[BidirektRestProvider(method: 'POST', path: '/pets', responses: Pet::class)]
     public function create(): void {}
 
-    #[BidirektProvider(method: 'DELETE', path: '/pets/*', responses: ['gone' => null])]
+    #[BidirektRestProvider(method: 'DELETE', path: '/pets/*', responses: ['gone' => null])]
     public function remove(): void {}
 }
 
 final class ShelterClient
 {
-    #[BidirektConsumer(method: 'GET', path: '/residents', responses: [200 => Pet::class])]
+    #[BidirektRestConsumer(method: 'GET', path: '/residents', responses: [200 => Pet::class])]
     public function residents(): void {}
 }

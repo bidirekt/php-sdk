@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @bidirekt provides GET /health
+ * @bidirekt rest provides GET /health
  * @bidirekt response 200 Health
  *
  * @bidirekt schema Health
@@ -9,7 +9,7 @@
 function health() {}
 
 /**
- * @bidirekt provides GET /ready
+ * @bidirekt rest provides GET /ready
  * @bidirekt response 200 Ready
  *
  * @bidirekt schema Ready
@@ -19,7 +19,7 @@ function health() {}
 function ready() {}
 
 /**
- * @bidirekt provides GET /live
+ * @bidirekt rest provides GET /live
  * @bidirekt response 200 Live
  *
  * @bidirekt schema Live

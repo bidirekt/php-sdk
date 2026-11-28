@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @bidirekt provides GET /owners/{ id }
+ * @bidirekt rest provides GET /owners/{ id }
  * @bidirekt response 200
  */
 function findOwner(): void
@@ -9,7 +9,7 @@ function findOwner(): void
 }
 
 /**
- * @bidirekt consumes {payments api} POST /charges
+ * @bidirekt rest consumes {payments api} POST /charges
  * @bidirekt response 201
  */
 function charge(): void

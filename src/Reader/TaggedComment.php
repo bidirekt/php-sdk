@@ -29,8 +29,16 @@ final class TaggedComment
         return array_values(array_filter($this->tags, static fn(CommentTag $tag): bool => in_array($tag->keyword, $keywords, true)));
     }
 
+    /**
+     * @return list<CommentTag> the tags that declare a handler
+     */
+    public function handlers(): array
+    {
+        return array_values(array_filter($this->tags, static fn(CommentTag $tag): bool => $tag->isHandler()));
+    }
+
     public function hasHandler(): bool
     {
-        return $this->tagsWith('provides', 'consumes') !== [];
+        return $this->handlers() !== [];
     }
 }

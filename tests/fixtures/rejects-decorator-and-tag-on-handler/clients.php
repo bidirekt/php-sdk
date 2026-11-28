@@ -1,14 +1,14 @@
 <?php
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 
 final class PaymentsClient
 {
     /**
-     * @bidirekt consumes payments_api POST /charges
+     * @bidirekt rest consumes payments_api POST /charges
      * @bidirekt response 402
      */
-    #[BidirektConsumer(provider: 'payments_api', method: 'POST', path: '/charges', responses: [201 => null])]
+    #[BidirektRestConsumer(provider: 'payments_api', method: 'POST', path: '/charges', responses: [201 => null])]
     public function charge(): void
     {
     }

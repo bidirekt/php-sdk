@@ -4,7 +4,7 @@ use App\Http\Controllers\PetController;
 use App\Http\Resources\PetResource;
 use App\Models\Category;
 use App\Models\Pet;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -13,13 +13,13 @@ Route::put('/pets/{pet}/status', [PetController::class, 'updateStatus']);
 
 Route::get(
     '/categories',
-    #[BidirektProvider(method: 'GET', path: '/api/categories', responses: [200 => [Category::class]])]
+    #[BidirektRestProvider(method: 'GET', path: '/api/categories', responses: [200 => [Category::class]])]
     fn () => Category::query()->orderBy('name')->get(),
 );
 
 Route::get(
     '/categories/{category}',
-    #[BidirektProvider(method: 'GET', path: '/api/categories/*', responses: [200 => Category::class, 404 => 'ErrorMessage'])]
+    #[BidirektRestProvider(method: 'GET', path: '/api/categories/*', responses: [200 => Category::class, 404 => 'ErrorMessage'])]
     fn (Category $category) => $category,
 );
 
@@ -27,7 +27,7 @@ Route::prefix('owners')->group(function () {
     /**
      * Lists the pets of one owner.
      *
-     * @bidirekt provides GET /api/owners/*\/pets
+     * @bidirekt rest provides GET /api/owners/*\/pets
      * @bidirekt response 200 PetCollection
      */
     Route::get('/{ownerId}/pets', function (int $ownerId) {
@@ -36,7 +36,7 @@ Route::prefix('owners')->group(function () {
 });
 
 /**
- * @bidirekt provides GET /api/health
+ * @bidirekt rest provides GET /api/health
  * @bidirekt response 200 Health
  * @bidirekt response 503 Health
  * @bidirekt schema Health

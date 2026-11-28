@@ -1,6 +1,6 @@
 <?php
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektField;
 use Bidirekt\PhpSdk\BidirektSchema;
 
@@ -20,12 +20,12 @@ final class RetriedCharge
 
 final class CheckoutClient
 {
-    #[BidirektConsumer(provider: 'payments_api', method: 'POST', path: '/charges', request: NewCharge::class, responses: [201 => null])]
+    #[BidirektRestConsumer(provider: 'payments_api', method: 'POST', path: '/charges', request: NewCharge::class, responses: [201 => null])]
     public function charge(): void {}
 }
 
 final class RetryClient
 {
-    #[BidirektConsumer(provider: 'payments_api', method: 'POST', path: '/charges', request: RetriedCharge::class, responses: [201 => null])]
+    #[BidirektRestConsumer(provider: 'payments_api', method: 'POST', path: '/charges', request: RetriedCharge::class, responses: [201 => null])]
     public function retry(): void {}
 }

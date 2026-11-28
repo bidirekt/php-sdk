@@ -3,7 +3,7 @@
 use GuzzleHttp\Client;
 
 /**
- * @bidirekt consumes payments_api POST /charges
+ * @bidirekt rest consumes payments_api POST /charges
  * @bidirekt request NewCharge
  * @bidirekt response 201 Charge
  */

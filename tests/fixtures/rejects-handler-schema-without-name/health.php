@@ -1,12 +1,12 @@
 <?php
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 final class HealthController
 {
-    #[BidirektProvider(method: 'GET', path: '/health', responses: [200 => null])]
+    #[BidirektRestProvider(method: 'GET', path: '/health', responses: [200 => null])]
     #[BidirektSchema(fields: [new BidirektField('status', type: 'string')])]
     public function health(): void {}
 }

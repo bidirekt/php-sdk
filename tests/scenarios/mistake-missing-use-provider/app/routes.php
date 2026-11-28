@@ -16,7 +16,7 @@ return function (App $app, PetRepository $pets): void {
     /**
      * Lists every pet of the store.
      *
-     * @bidirekt provides GET /pets
+     * @bidirekt rest provides GET /pets
      * @bidirekt response 200 Pet[]
      */
     $app->get('/pets', function (Request $request, Response $response) use ($pets): Response {
@@ -24,7 +24,7 @@ return function (App $app, PetRepository $pets): void {
     });
 
     /**
-     * @bidirekt provides GET /pets/*
+     * @bidirekt rest provides GET /pets/*
      * @bidirekt response 200 Pet
      * @bidirekt response 404
      */
@@ -38,7 +38,7 @@ return function (App $app, PetRepository $pets): void {
     });
 
     /**
-     * @bidirekt provides POST /pets
+     * @bidirekt rest provides POST /pets
      * @bidirekt request NewPet
      * @bidirekt response 201 Pet
      * @bidirekt response 422 ValidationError
@@ -55,7 +55,7 @@ return function (App $app, PetRepository $pets): void {
 
     $app->put(
         '/pets/{petId}/status',
-        #[BidirektProvider(method: 'PUT', path: '/pets/*/status', request: StatusChange::class, responses: [200 => Pet::class, 404 => null])]
+        #[BidirektRestProvider(method: 'PUT', path: '/pets/*/status', request: StatusChange::class, responses: [200 => Pet::class, 404 => null])]
         function (Request $request, Response $response, array $args) use ($pets): Response {
             $body = $request->getParsedBody();
             $pet = $pets->find((int) $args['petId']);
@@ -69,7 +69,7 @@ return function (App $app, PetRepository $pets): void {
     );
 
     /**
-     * @bidirekt provides DELETE /pets/*
+     * @bidirekt rest provides DELETE /pets/*
      * @bidirekt response 204
      * @bidirekt response 404
      */

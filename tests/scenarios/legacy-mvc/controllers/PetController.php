@@ -5,7 +5,7 @@ class PetController extends Controller
     /**
      * Lists every pet of the store.
      *
-     * @bidirekt provides GET /pets
+     * @bidirekt rest provides GET /pets
      * @bidirekt response 200 Pet[]
      *
      * @return void
@@ -17,7 +17,7 @@ class PetController extends Controller
     }
 
     /**
-     * @bidirekt provides GET /pets/*
+     * @bidirekt rest provides GET /pets/*
      * @bidirekt response 200 Pet
      * @bidirekt response 404
      *
@@ -37,7 +37,7 @@ class PetController extends Controller
     /**
      * Adds a pet to the store.
      *
-     * @bidirekt provides POST /pets
+     * @bidirekt rest provides POST /pets
      * @bidirekt request NewPet
      * @bidirekt response 201 Pet
      * @bidirekt response 422 ValidationErrors
@@ -72,7 +72,7 @@ class PetController extends Controller
     }
 
     /**
-     * @bidirekt provides DELETE /pets/*
+     * @bidirekt rest provides DELETE /pets/*
      * @bidirekt response 204
      * @bidirekt response 404
      *

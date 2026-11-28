@@ -1,6 +1,6 @@
 <?php
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektField;
 use Bidirekt\PhpSdk\BidirektSchema;
 
@@ -18,7 +18,7 @@ final class Pet
 
 final class PaymentsClient
 {
-    #[BidirektConsumer(
+    #[BidirektRestConsumer(
         provider: 'payments_api',
         method: 'POST',
         path: '/charges',

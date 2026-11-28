@@ -1,0 +1,8 @@
+pets.php:19 #[BidirektProvider] was renamed, so it is not read: write #[BidirektRestProvider] and use Bidirekt\PhpSdk\BidirektRestProvider
+pets.php:22 #[BidirektConsumer] was renamed, so it is not read: write #[BidirektRestConsumer] and use Bidirekt\PhpSdk\BidirektRestConsumer
+pets.php:25 #[BidirektProvider] was renamed, so it is not read: write #[BidirektRestProvider] and use Bidirekt\PhpSdk\BidirektRestProvider
+pets.php:30 unknown tag "@bidirekt provides": write "@bidirekt rest provides"
+pets.php:31 "@bidirekt response" needs a "@bidirekt rest provides" or "@bidirekt rest consumes" tag in the same comment
+pets.php:38 unknown tag "@bidirekt consumes": write "@bidirekt rest consumes"
+pets.php:39 "@bidirekt response" needs a "@bidirekt rest provides" or "@bidirekt rest consumes" tag in the same comment
+unimported.php:7 #[BidirektProvider] was renamed, so it is not read: write #[BidirektRestProvider] and use Bidirekt\PhpSdk\BidirektRestProvider

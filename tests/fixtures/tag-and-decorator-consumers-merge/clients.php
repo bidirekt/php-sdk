@@ -1,6 +1,6 @@
 <?php
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektField;
 use Bidirekt\PhpSdk\BidirektSchema;
 
@@ -20,7 +20,7 @@ final class NewCharge
 
 final class PaymentsClient
 {
-    #[BidirektConsumer(provider: 'payments_api', method: 'POST', path: '/charges', request: NewCharge::class, responses: [201 => Charge::class])]
+    #[BidirektRestConsumer(provider: 'payments_api', method: 'POST', path: '/charges', request: NewCharge::class, responses: [201 => Charge::class])]
     public function charge(NewCharge $charge): Charge
     {
         return new Charge();
@@ -28,7 +28,7 @@ final class PaymentsClient
 }
 
 /**
- * @bidirekt consumes payments_api POST /charges
+ * @bidirekt rest consumes payments_api POST /charges
  * @bidirekt request NewCharge
  * @bidirekt response 201 Charge
  * @bidirekt response 402

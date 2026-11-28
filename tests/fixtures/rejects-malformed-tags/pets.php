@@ -11,7 +11,7 @@ final class Pet
 }
 
 /**
- * @bidirekt provides GET
+ * @bidirekt rest provides GET
  * @bidirekt response 200 Pet
  */
 function missingPath(): void
@@ -19,7 +19,7 @@ function missingPath(): void
 }
 
 /**
- * @bidirekt consumes POST /charges
+ * @bidirekt rest consumes POST /charges
  * @bidirekt response 201
  */
 function missingProvider(): void
@@ -27,7 +27,7 @@ function missingProvider(): void
 }
 
 /**
- * @bidirekt provides GET /pets/*
+ * @bidirekt rest provides GET /pets/*
  * @bidirekt response
  * @bidirekt response ok Pet
  * @bidirekt response 200 Pet as PetCard
@@ -39,7 +39,7 @@ function badResponses(): void
 }
 
 /**
- * @bidirekt provides PUT /pets/*
+ * @bidirekt rest provides PUT /pets/*
  * @bidirekt request Pet
  * @bidirekt request
  * @bidirekt response 204
@@ -49,8 +49,8 @@ function twoRequests(): void
 }
 
 /**
- * @bidirekt provides GET /pets
- * @bidirekt provides GET /pets/sold
+ * @bidirekt rest provides GET /pets
+ * @bidirekt rest provides GET /pets/sold
  * @bidirekt response 200 Pet[] as
  */
 function twoHandlers(): void
@@ -81,7 +81,7 @@ enum Status: string
 }
 
 /**
- * @bidirekt provides GET /pets/legacy
+ * @bidirekt rest provides GET /pets/legacy
  * @bidirekt response 0200 Pet
  */
 function leadingZeroStatus(): void

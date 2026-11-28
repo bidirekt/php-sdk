@@ -20,9 +20,9 @@ final class Pet
 /**
  * Function handlers declare their contract in a docblock:
  * ```php
- * @bidirekt provides GET /health
+ * @bidirekt rest provides GET /health
  * @bidirekt response 200
- * @Bidirekt provides GET /typo
+ * @Bidirekt rest provides GET /typo
  * ```
  */
 function documented(): void {}

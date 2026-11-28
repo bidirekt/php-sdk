@@ -9,7 +9,7 @@ use App\Dto\Problem;
 use App\Dto\UpdatePetRequest;
 use App\Dto\ValidationProblem;
 use App\Repository\PetRepository;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,14 +27,14 @@ final class PetController extends AbstractController
     }
 
     #[Route('', name: 'list', methods: ['GET'])]
-    #[BidirektProvider(method: 'GET', path: '/pets', responses: [Response::HTTP_OK => PetPage::class])]
+    #[BidirektRestProvider(method: 'GET', path: '/pets', responses: [Response::HTTP_OK => PetPage::class])]
     public function list(#[MapQueryParameter] int $page = 1): JsonResponse
     {
         return $this->json(new PetPage($this->pets->page($page, self::PAGE_SIZE), $page, $this->pets->count()));
     }
 
     #[Route('/{id}', name: 'show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'GET',
         path: '/pets/*',
         responses: [Response::HTTP_OK => PetResponse::class, Response::HTTP_NOT_FOUND => Problem::class],
@@ -50,7 +50,7 @@ final class PetController extends AbstractController
     }
 
     #[Route('', name: 'create', methods: ['POST'])]
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'POST',
         path: '/pets',
         request: CreatePetRequest::class,
@@ -69,7 +69,7 @@ final class PetController extends AbstractController
     }
 
     #[Route('/{id}', name: 'update', requirements: ['id' => '\d+'], methods: ['PUT', 'PATCH'])]
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'PATCH',
         path: '/pets/*',
         request: UpdatePetRequest::class,
@@ -79,7 +79,7 @@ final class PetController extends AbstractController
             Response::HTTP_UNPROCESSABLE_ENTITY => ValidationProblem::class,
         ],
     )]
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'PUT',
         path: '/pets/*',
         request: UpdatePetRequest::class,
@@ -100,7 +100,7 @@ final class PetController extends AbstractController
     }
 
     #[Route('/{id}', name: 'delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'DELETE',
         path: '/pets/*',
         responses: [Response::HTTP_NO_CONTENT => null, Response::HTTP_NOT_FOUND => Problem::class],

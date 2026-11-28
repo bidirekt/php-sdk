@@ -13,7 +13,7 @@ final class NewPet
 }
 
 /**
- * @bidirekt provides POST /pets
+ * @bidirekt rest provides POST /pets
  * @bidirekt request NewPet
  * @bidirekt response 422 ValidationError
  * @bidirekt response 400 Problem[]
@@ -24,7 +24,7 @@ function createPet(): void
 }
 
 /**
- * @bidirekt provides PUT /pets/*
+ * @bidirekt rest provides PUT /pets/*
  * @bidirekt request NewPet
  * @bidirekt response 422 ValidationError
  */

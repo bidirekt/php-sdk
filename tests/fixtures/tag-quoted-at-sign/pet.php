@@ -28,7 +28,7 @@ final class Pet
 final class PetsController
 {
     /**
-     * @bidirekt provides GET /pets
+     * @bidirekt rest provides GET /pets
      * @bidirekt response 200 Pet[]
      */
     public function list(): array

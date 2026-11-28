@@ -3,7 +3,7 @@
 namespace App;
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 abstract class Base
@@ -21,5 +21,5 @@ $pet = new #[BidirektSchema(name: 'Pet')] class extends Base {
     public string $nick = '';
 };
 
-#[BidirektProvider(method: 'GET', path: '/pets', responses: [200 => 'Pet'])]
+#[BidirektRestProvider(method: 'GET', path: '/pets', responses: [200 => 'Pet'])]
 function listPets(): void {}

@@ -1,6 +1,6 @@
 <?php
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektField;
 use Bidirekt\PhpSdk\BidirektSchema;
 
@@ -20,7 +20,7 @@ final class NewCharge
 
 final class CheckoutClient
 {
-    #[BidirektConsumer(
+    #[BidirektRestConsumer(
         provider: 'payments_api',
         method: 'POST',
         path: '/charges',
@@ -32,7 +32,7 @@ final class CheckoutClient
 
 final class RetryClient
 {
-    #[BidirektConsumer(
+    #[BidirektRestConsumer(
         provider: 'payments_api',
         method: 'POST',
         path: '/charges',
