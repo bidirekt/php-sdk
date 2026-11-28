@@ -94,12 +94,16 @@ final class SdkAttributes
     }
 
     /**
-     * @return class-string|null the SDK attribute's class, or null for any other attribute
+     * @template T of string
+     *
+     * @param list<T> $classes
+     *
+     * @return T|null the class of $classes the attribute resolves to, or null for any other attribute
      */
-    public static function attributeToSdkClass(Attribute $attribute): ?string
+    public static function attributeToSdkClass(Attribute $attribute, array $classes = self::CLASSES): ?string
     {
         $resolved = $attribute->name->toLowerString();
-        foreach (self::CLASSES as $class) {
+        foreach ($classes as $class) {
             if (strtolower($class) === $resolved) {
                 return $class;
             }
@@ -187,15 +191,20 @@ final class SdkAttributes
      * short name without its `use`, or a qualified name without the leading `\`, like
      * `Bidirekt\PhpSdk\BidirektField` inside `namespace App`. Null for any other name.
      *
-     * @param Node $node the node the name is written in
+     * @template T of string
+     *
+     * @param Node    $node    the node the name is written in
+     * @param list<T> $classes
+     *
+     * @return T|null
      */
-    public static function nameToUnimportedClass(Name $name, Node $node): ?string
+    public static function nameToUnimportedClass(Name $name, Node $node, array $classes = self::CLASSES): ?string
     {
         $original = $name->getAttribute('originalName');
-        if (!$original instanceof Name || $original->isFullyQualified() || in_array($name->toLowerString(), array_map('strtolower', self::CLASSES), true)) {
+        if (!$original instanceof Name || $original->isFullyQualified() || in_array($name->toLowerString(), array_map('strtolower', $classes), true)) {
             return null;
         }
-        $class = self::writtenNameToClass($original, self::CLASSES);
+        $class = self::writtenNameToClass($original, $classes);
         $unimported = Name::concat(NameContextVisitor::nodeToNameContext($node)->getNamespace(), $original);
         if ($class === null || $unimported === null || $unimported->toLowerString() !== $name->toLowerString()) {
             return null;
@@ -310,31 +319,20 @@ final class SdkAttributes
      */
     private static function attributeToFormerClass(Attribute $attribute): ?string
     {
-        $resolved = $attribute->name->toLowerString();
         $formers = array_keys(self::RENAMED);
-        foreach ($formers as $former) {
-            if (strtolower($former) === $resolved) {
-                return $former;
-            }
-        }
-        $original = $attribute->name->getAttribute('originalName');
-        if (!$original instanceof Name || $original->isFullyQualified()) {
-            return null;
-        }
-        $former = self::writtenNameToClass($original, $formers);
-        $unimported = Name::concat(NameContextVisitor::nodeToNameContext($attribute)->getNamespace(), $original);
-        if ($former === null || $unimported === null || $unimported->toLowerString() !== $resolved) {
-            return null;
-        }
 
-        return $former;
+        return self::attributeToSdkClass($attribute, $formers) ?? self::nameToUnimportedClass($attribute->name, $attribute, $formers);
     }
 
     /**
      * The class of $classes whose fully-qualified name ends with the written name, segment by segment:
      * `BidirektField`, `PhpSdk\BidirektField` and `Bidirekt\PhpSdk\BidirektField` all name BidirektField.
      *
-     * @param list<string> $classes
+     * @template T of string
+     *
+     * @param list<T> $classes
+     *
+     * @return T|null
      */
     private static function writtenNameToClass(Name $written, array $classes): ?string
     {
