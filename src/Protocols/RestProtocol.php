@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bidirekt\PhpSdk\Protocols;
 
 use Bidirekt\PhpSdk\Model\MergedBlock;
+use Bidirekt\PhpSdk\Model\NodeExtra;
 use Bidirekt\PhpSdk\Model\ProtocolBlock;
 use Bidirekt\PhpSdk\Model\Protocols\Rest\ResourcesToMerged;
 use Bidirekt\PhpSdk\Model\Protocols\Rest\RestBlock;
@@ -57,5 +58,12 @@ final class RestProtocol implements Protocol
         }
 
         return ResourcesToYaml::resourcesToYaml($block->resources);
+    }
+
+    public function extraToYaml(NodeExtra $extra, YamlMap $fields): void {}
+
+    public function missingSchemaToMessage(string $schema): ?string
+    {
+        return null;
     }
 }

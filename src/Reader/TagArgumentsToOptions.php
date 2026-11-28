@@ -8,10 +8,12 @@ use Bidirekt\PhpSdk\Model\ArrayNode;
 use Bidirekt\PhpSdk\Model\Diagnostic;
 use Bidirekt\PhpSdk\Model\MapNode;
 use Bidirekt\PhpSdk\Model\PrimitiveNode;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlExtra;
 use Bidirekt\PhpSdk\Model\RefNode;
 use Bidirekt\PhpSdk\Model\SchemaNode;
 use Bidirekt\PhpSdk\Model\UnionMember;
 use Bidirekt\PhpSdk\Model\UnionNode;
+use Bidirekt\PhpSdk\Protocols\GraphqlProtocol;
 
 /**
  * Reads the `key=value` arguments of a tag. A type is written with the contract's keys and never nests:
@@ -30,9 +32,11 @@ final class TagArgumentsToOptions
         'nullable' => '"nullable=true" or "nullable=false"',
         'description' => 'description="<text>"',
         'union' => '"union={<key>: <schema>, ...}"',
+        'scalar' => '"scalar=<name>"',
+        'arguments' => '"arguments=<schema>"',
     ];
 
-    private const SCHEMA_NAME_PATTERN = '/^[^\s<>[\],:={}]+$/';
+    public const SCHEMA_NAME_PATTERN = '/^[^\s<>[\],:={}]+$/';
 
     private const UNION_MEMBER_PATTERN = '/^([^\s:,]+)\s*:\s*([^\s:,]+)$/';
 
@@ -46,6 +50,12 @@ final class TagArgumentsToOptions
             return $tag->error;
         }
         $options = new FieldOptions();
+        $protocolKeys = [];
+        if ($tag->vocabulary === GraphqlProtocol::NAME) {
+            $options->protocol = $tag->vocabulary;
+            $protocolKeys = GraphqlExtra::FIELD_OPTIONS;
+        }
+        $known = [...$keys, ...$protocolKeys];
         $values = [];
         foreach ($arguments as $argument) {
             $separator = strpos($argument, '=');
@@ -53,11 +63,16 @@ final class TagArgumentsToOptions
             if ($separator !== false) {
                 $key = substr($argument, 0, $separator);
             }
-            if ($key === '' || !in_array($key, $keys, true)) {
-                return self::unreadable($argument, $tag, self::keysToUsage($keys));
+            if ($key === '' || !in_array($key, $known, true)) {
+                $usage = self::keysToUsage($known);
+                if (in_array($key, GraphqlExtra::FIELD_OPTIONS, true)) {
+                    $usage .= sprintf('; for GraphQL, use "@bidirekt %s %s"', GraphqlProtocol::NAME, $tag->keyword);
+                }
+
+                return self::unreadable($argument, $tag, $usage);
             }
             if (isset($values[$key])) {
-                return new Diagnostic(sprintf('"%s=" is declared more than once in "@bidirekt %s": keep one', $key, $tag->keyword), $tag->location);
+                return new Diagnostic(sprintf('"%s=" is declared more than once in "%s": keep one', $key, $tag->keywordToTag()), $tag->location);
             }
             $value = substr($argument, (int) $separator + 1);
             if ($key === 'description' && preg_match('/^"[^"]*"$/', $value) === 1) {
@@ -82,6 +97,9 @@ final class TagArgumentsToOptions
             return $declared;
         }
         $options->declared = $declared;
+        if (isset($values['scalar']) || isset($values['arguments'])) {
+            $options->extra = new GraphqlExtra($values['scalar'] ?? null, $values['arguments'] ?? null);
+        }
 
         return $options;
     }
@@ -101,6 +119,9 @@ final class TagArgumentsToOptions
                 $usage = $fix;
             }
 
+            return self::unreadable($argument, $tag, $usage);
+        }
+        if (($key === 'scalar' || $key === 'arguments') && preg_match(self::SCHEMA_NAME_PATTERN, $value) !== 1) {
             return self::unreadable($argument, $tag, $usage);
         }
         if ($key === 'union' && self::valueToUnion($value) === null) {
@@ -137,7 +158,7 @@ final class TagArgumentsToOptions
             isset($values['values']),
             isset($values['union']),
             AnnotationForm::tag(),
-            sprintf('"@bidirekt %s"', $tag->keyword),
+            sprintf('"%s"', $tag->keywordToTag()),
         );
         if ($error !== null) {
             return new Diagnostic($error[0], $tag->location);
@@ -179,7 +200,10 @@ final class TagArgumentsToOptions
         return new RefNode($value);
     }
 
-    private static function valueToUnion(string $value): ?UnionNode
+    /**
+     * The union a `union={<key>: <schema>, ...}` value writes, or null when it is not one.
+     */
+    public static function valueToUnion(string $value): ?UnionNode
     {
         if (preg_match('/^\{([^{}]*)\}$/', $value, $braces) !== 1) {
             return null;
@@ -211,6 +235,6 @@ final class TagArgumentsToOptions
 
     private static function unreadable(string $argument, CommentTag $tag, string $usage): Diagnostic
     {
-        return new Diagnostic(sprintf('cannot read "%s" in "@bidirekt %s": write %s', $argument, $tag->keyword, $usage), $tag->location);
+        return new Diagnostic(sprintf('cannot read "%s" in "%s": write %s', $argument, $tag->keywordToTag(), $usage), $tag->location);
     }
 }

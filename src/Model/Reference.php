@@ -9,8 +9,12 @@ namespace Bidirekt\PhpSdk\Model;
  */
 final class Reference
 {
+    /**
+     * @param string|null $protocol the protocol whose names it is checked with, null for the core's
+     */
     public function __construct(
         public string $schema,
         public SourceLocation $location,
+        public ?string $protocol = null,
     ) {}
 }

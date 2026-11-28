@@ -1,0 +1,5 @@
+clients.php:5 Int is GraphQL's name: write integer
+clients.php:13 Float is GraphQL's name: write float
+clients.php:21 Boolean is GraphQL's name: write boolean
+clients.php:29 String is GraphQL's name: write string
+clients.php:37 ID is GraphQL's name: write string

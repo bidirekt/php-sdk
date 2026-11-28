@@ -1,0 +1,1 @@
+clients.php:16 #[BidirektGraphqlConsumer] declares both "query" and "mutation": write one

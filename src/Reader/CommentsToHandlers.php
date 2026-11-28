@@ -59,7 +59,7 @@ final class CommentsToHandlers
         $id = spl_object_id($comment->element);
         if (isset($this->handled[$id])) {
             $this->read->errors[] = new Diagnostic(
-                'a handler is declared more than once on this element: keep one "@bidirekt rest provides" or "@bidirekt rest consumes" comment',
+                'a handler is declared more than once on this element: keep one "@bidirekt rest provides", "@bidirekt rest consumes" or "@bidirekt graphql consumes" comment',
                 $handler->location,
             );
 
@@ -184,7 +184,10 @@ final class CommentsToHandlers
         if ($options instanceof Diagnostic) {
             return $options;
         }
-        $node = $options->declared;
+        $node = $options->leaf();
+        if ($options->declared !== null) {
+            $node = FieldToSchemaNode::withLeaf($options->declared, $node);
+        }
         if ($node === null) {
             return new Diagnostic(sprintf('field "%s" in a handler\'s comment needs its type: declare it with "type=<type>"', $name), $tag->location);
         }

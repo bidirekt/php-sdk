@@ -31,16 +31,19 @@ final class AnnotationForm
         public string $shortForm,
     ) {}
 
-    public static function attribute(): self
+    /**
+     * @param string $field the field attribute's short name, as BidirektGraphqlField
+     */
+    public static function attribute(string $field = 'BidirektField'): self
     {
         return new self(
             '#[BidirektSchema]',
             '#[BidirektSchema(name: …)]',
-            '#[BidirektField]',
-            '#[BidirektField(type: …)]',
-            '#[BidirektField(type: \'array\', items: …)]',
-            '#[BidirektField(union: …)]',
-            'the "union" of #[BidirektField]',
+            sprintf('#[%s]', $field),
+            sprintf('#[%s(type: …)]', $field),
+            sprintf('#[%s(type: \'array\', items: …)]', $field),
+            sprintf('#[%s(union: …)]', $field),
+            sprintf('the "union" of #[%s]', $field),
             'add #[BidirektSchema] to it',
             'declare either "type" or "union" in %s, not both',
             '"%2$s" is declared without type: \'%1$s\': write type: \'%1$s\' or remove "%2$s"',
@@ -49,16 +52,19 @@ final class AnnotationForm
         );
     }
 
-    public static function tag(): self
+    /**
+     * @param string $field the field tag's keyword, as `graphql field`
+     */
+    public static function tag(string $field = 'field'): self
     {
         return new self(
             '"@bidirekt schema"',
             '"@bidirekt schema name=<name>"',
-            '"@bidirekt field"',
-            '"@bidirekt field type=<type>"',
-            '"@bidirekt field type=array items=<type>"',
-            '"@bidirekt field union={<key>: <schema>, ...}"',
-            'the "union=" of "@bidirekt field"',
+            sprintf('"@bidirekt %s"', $field),
+            sprintf('"@bidirekt %s type=<type>"', $field),
+            sprintf('"@bidirekt %s type=array items=<type>"', $field),
+            sprintf('"@bidirekt %s union={<key>: <schema>, ...}"', $field),
+            sprintf('the "union=" of "@bidirekt %s"', $field),
             'add "@bidirekt schema" above it',
             'declare either "type=" or "union=" in %s, not both',
             '"%2$s=" is declared without type=%1$s in %3$s: write type=%1$s or remove "%2$s="',

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bidirekt\PhpSdk\Reader;
 
-use Bidirekt\PhpSdk\BidirektField;
 use Bidirekt\PhpSdk\BidirektSchema;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Variable;
@@ -148,7 +147,7 @@ final class ParsedFileToSummary
             $this->nodeToAttributes($statement),
             $statement->isStatic(),
             $members,
-            SdkAttributes::hasUnimportedAttribute($statement, BidirektField::class),
+            SdkAttributes::hasUnimportedFieldAttribute($statement),
         );
     }
 
@@ -181,7 +180,7 @@ final class ParsedFileToSummary
                 $this->nodeToAttributes($param),
                 false,
                 [new MemberSummary($name, $this->file->locationOf($param), $source, $mentionsSpecialClass)],
-                SdkAttributes::hasUnimportedAttribute($param, BidirektField::class),
+                SdkAttributes::hasUnimportedFieldAttribute($param),
             );
         }
 
@@ -223,7 +222,7 @@ final class ParsedFileToSummary
     private static function hasFieldAttribute(array $attributes): bool
     {
         foreach ($attributes as $attribute) {
-            if ($attribute->name === 'BidirektField') {
+            if (in_array($attribute->class, SdkAttributes::FIELD_CLASSES, true)) {
                 return true;
             }
         }

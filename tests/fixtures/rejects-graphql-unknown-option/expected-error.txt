@@ -1,0 +1,1 @@
+clients.php:16 unknown argument "retruns" in #[BidirektGraphqlConsumer]: write provider, query, mutation, arguments or returns

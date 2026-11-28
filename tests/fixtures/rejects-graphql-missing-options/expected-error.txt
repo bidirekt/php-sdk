@@ -1,0 +1,5 @@
+clients.php:8 #[BidirektGraphqlConsumer] must declare "returns"
+clients.php:11 #[BidirektGraphqlConsumer] must declare "query" or "mutation"
+clients.php:14 cannot read "Pet[]" as returns: write a class with #[BidirektSchema], a schema name, a primitive such as 'boolean', ['type' => '<primitive>', 'name' => '<name>'], [Pet::class], ['list' => Pet::class], ['nullable' => Pet::class], ['scalar' => '<name>'], ['enum' => [...], 'name' => '<name>'] or ['union' => [...], 'name' => '<name>']
+clients.php:17 cannot read 42 as "arguments": write a class with #[BidirektSchema], such as PetArgs::class, or a schema name
+clients.php:21 "name" is empty: write a name

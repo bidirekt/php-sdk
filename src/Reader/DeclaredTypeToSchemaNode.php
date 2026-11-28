@@ -167,7 +167,7 @@ final class DeclaredTypeToSchemaNode
     /**
      * @return UnionNode|list<Diagnostic>
      */
-    private function unionToNode(ConstantValue $union): UnionNode|array
+    public function unionToNode(ConstantValue $union): UnionNode|array
     {
         if (!$union->value instanceof ConstantArray || $union->value->items === []) {
             return [new Diagnostic(

@@ -1,2 +1,2 @@
-pets.php:5 a handler is declared more than once on this element: keep one "@bidirekt rest provides" or "@bidirekt rest consumes" comment
-pets.php:15 a handler is declared more than once on this element: keep one "@bidirekt rest provides" or "@bidirekt rest consumes" comment
+pets.php:5 a handler is declared more than once on this element: keep one "@bidirekt rest provides", "@bidirekt rest consumes" or "@bidirekt graphql consumes" comment
+pets.php:15 a handler is declared more than once on this element: keep one "@bidirekt rest provides", "@bidirekt rest consumes" or "@bidirekt graphql consumes" comment

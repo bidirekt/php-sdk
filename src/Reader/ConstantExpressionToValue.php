@@ -6,6 +6,7 @@ namespace Bidirekt\PhpSdk\Reader;
 
 use Bidirekt\PhpSdk\BidirektField;
 use Bidirekt\PhpSdk\Model\Diagnostic;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlExtra;
 use Bidirekt\PhpSdk\Model\SourceLocation;
 use LogicException;
 
@@ -121,8 +122,13 @@ final class ConstantExpressionToValue
     {
         if ($argument->name !== null) {
             if (!in_array($argument->name, $parameters, true)) {
+                $hint = '';
+                if (in_array($argument->name, GraphqlExtra::FIELD_OPTIONS, true) && $parameters === SdkAttributes::classToParameters(BidirektField::class)) {
+                    $hint = '; for GraphQL, use #[BidirektGraphqlField]';
+                }
+
                 return new Diagnostic(
-                    sprintf('unknown argument "%s" in %s: write %s', $argument->name, $what, NamesToChoice::namesToChoice($parameters)),
+                    sprintf('unknown argument "%s" in %s: write %s%s', $argument->name, $what, NamesToChoice::namesToChoice($parameters), $hint),
                     $argument->nameLocation ?? $argument->location,
                 );
             }

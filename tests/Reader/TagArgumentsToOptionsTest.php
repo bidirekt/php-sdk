@@ -8,6 +8,7 @@ use Bidirekt\PhpSdk\Model\ArrayNode;
 use Bidirekt\PhpSdk\Model\Diagnostic;
 use Bidirekt\PhpSdk\Model\MapNode;
 use Bidirekt\PhpSdk\Model\PrimitiveNode;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlExtra;
 use Bidirekt\PhpSdk\Model\RefNode;
 use Bidirekt\PhpSdk\Model\SourceLocation;
 use Bidirekt\PhpSdk\Model\UnionNode;
@@ -73,6 +74,24 @@ final class TagArgumentsToOptionsTest extends TestCase
         self::assertSame(
             'cannot read "Pet" in "@bidirekt schema": write "name=<name>"',
             self::message(['Pet'], 'schema', ['name']),
+        );
+    }
+
+    public function testReadsTheGraphqlOptionsOfAGraphqlFieldTag(): void
+    {
+        $arguments = ['scalar=DateTime', 'arguments=ReviewsArgs', 'optional=true'];
+        $tag = new CommentTag('field', $arguments, new SourceLocation('pets.php', 3), vocabulary: 'graphql');
+
+        $options = TagArgumentsToOptions::argumentsToOptions($tag, $arguments, TagArgumentsToOptions::FIELD_KEYS);
+
+        self::assertEquals(new FieldOptions(optional: true, protocol: 'graphql', extra: new GraphqlExtra('DateTime', 'ReviewsArgs')), $options);
+    }
+
+    public function testPointsAGraphqlOptionOnACoreFieldTagToTheGraphqlTag(): void
+    {
+        self::assertSame(
+            'cannot read "scalar=DateTime" in "@bidirekt field": write "<key>=<value>" with key type, items, values, name, optional, nullable, description or union; for GraphQL, use "@bidirekt graphql field"',
+            self::message(['scalar=DateTime']),
         );
     }
 

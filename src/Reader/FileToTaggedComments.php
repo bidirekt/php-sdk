@@ -151,7 +151,13 @@ final class FileToTaggedComments
             return null;
         }
 
-        return self::argumentsToTag($keyword, $words, $location);
+        $vocabulary = null;
+        if (in_array($keyword, CommentTag::VOCABULARIES, true) && ($words[0] ?? null) === 'field') {
+            $vocabulary = $keyword;
+            $keyword = array_shift($words);
+        }
+
+        return self::argumentsToTag($keyword, $words, $location, $vocabulary);
     }
 
     /**
@@ -293,9 +299,9 @@ final class FileToTaggedComments
     /**
      * @param list<string> $arguments
      */
-    private static function argumentsToTag(string $keyword, array $arguments, SourceLocation $location): CommentTag
+    private static function argumentsToTag(string $keyword, array $arguments, SourceLocation $location, ?string $vocabulary): CommentTag
     {
-        $tag = new CommentTag($keyword, $arguments, $location, protocol: CommentTag::PROTOCOLS[$keyword] ?? null);
+        $tag = new CommentTag($keyword, $arguments, $location, protocol: CommentTag::PROTOCOLS[$keyword] ?? null, vocabulary: $vocabulary);
         foreach ($arguments as $argument) {
             if (str_contains($argument, '"') && preg_match('/^description="[^"]*"$/', $argument) !== 1) {
                 $tag->error = new Diagnostic(

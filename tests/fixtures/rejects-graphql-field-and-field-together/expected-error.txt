@@ -1,0 +1,5 @@
+pet.php:10 #[BidirektGraphqlField] and #[BidirektField] are both on this property: keep one
+pet.php:11 #[BidirektGraphqlField] and #[BidirektField] are both on this property: keep one
+pet.php:14 #[BidirektField] and #[BidirektGraphqlField] are both on this property: keep one
+pet.php:15 #[BidirektField] and #[BidirektGraphqlField] are both on this property: keep one
+pet.php:19 #[BidirektField] and "@bidirekt graphql field" are both on this property: keep one

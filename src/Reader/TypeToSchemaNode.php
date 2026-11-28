@@ -193,6 +193,9 @@ final class TypeToSchemaNode
      */
     private function membersToNode(array $members, TypeNode $whole, TypeContext $context): SchemaNode|array
     {
+        if ($context->leaf !== null) {
+            return $this->membersToShapedLeaf($members, $context->leaf, $context);
+        }
         $classes = self::membersToClasses($members, $context->written);
         if ($context->union !== null && $classes !== null) {
             return $this->classesToDeclaredUnion($classes, $context->union, $context);
@@ -217,6 +220,37 @@ final class TypeToSchemaNode
         }
 
         return [self::untranslatable($context->written->textOf($whole), $context->location, $context->form)];
+    }
+
+    /**
+     * The leaf in the lists the type writes, as `list<T>` or `T[]`: any other type is the leaf itself.
+     *
+     * @param list<TypeNode> $members
+     * @return SchemaNode|list<Diagnostic>
+     */
+    private function membersToShapedLeaf(array $members, SchemaNode $leaf, TypeContext $context): SchemaNode|array
+    {
+        $items = null;
+        if (count($members) === 1) {
+            $items = self::memberToListItems($members[0]);
+        }
+        if ($items === null) {
+            return clone $leaf;
+        }
+
+        return $this->itemsToNode($items, $context);
+    }
+
+    private static function memberToListItems(TypeNode $member): ?TypeNode
+    {
+        if ($member instanceof ArrayTypeNode) {
+            return $member->type;
+        }
+        if ($member instanceof GenericTypeNode && strtolower((string) $member->type) === 'list' && count($member->genericTypes) === 1) {
+            return $member->genericTypes[0];
+        }
+
+        return null;
     }
 
     /**

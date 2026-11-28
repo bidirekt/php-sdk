@@ -9,10 +9,15 @@ use Bidirekt\PhpSdk\Model\ContractResult;
 use Bidirekt\PhpSdk\Model\Declarations;
 use Bidirekt\PhpSdk\Model\DeclarationsToContract;
 use Bidirekt\PhpSdk\Model\Diagnostic;
+use Bidirekt\PhpSdk\Model\EnumNode;
 use Bidirekt\PhpSdk\Model\NamedSchema;
 use Bidirekt\PhpSdk\Model\ObjectNode;
 use Bidirekt\PhpSdk\Model\PrimitiveNode;
 use Bidirekt\PhpSdk\Model\Property;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlBlock;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlExtra;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\Operation;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\SchemaUse;
 use Bidirekt\PhpSdk\Model\Protocols\Rest\Body;
 use Bidirekt\PhpSdk\Model\Protocols\Rest\Response;
 use Bidirekt\PhpSdk\Model\Protocols\Rest\RestBlock;
@@ -67,6 +72,48 @@ final class DeclarationsToContractTest extends TestCase
         self::assertEquals(
             ['payments_api' => ['rest' => new RestBlock([$charges])], 'billing_api' => ['rest' => new RestBlock([$billing])]],
             $result->contract->consumes,
+        );
+    }
+
+    public function testWritesTheSameEnumDerivedWithItsMembersInAnotherOrderOnce(): void
+    {
+        $first = new NamedSchema('Status', new EnumNode(['AVAILABLE', 'SOLD']), new SourceLocation('src/A.php', 3), true);
+        $other = new NamedSchema('Status', new EnumNode(['SOLD', 'AVAILABLE']), new SourceLocation('src/B.php', 3), true);
+
+        $result = self::merge([], [$first, $other]);
+
+        self::assertSame([], $result->errors);
+        self::assertSame([$first], $result->contract->schemas);
+    }
+
+    public function testRejectsAGraphqlNameOfABuiltInScalarWithThePrimitiveToWrite(): void
+    {
+        $returns = new Operation('query', 'petCount', null, new SchemaUse('Int', new SourceLocation('src/A.php', 3)), new SourceLocation('src/A.php', 2));
+
+        $result = DeclarationsToContract::declarationsToContract(
+            new Declarations(['graphql' => [new SideBlock('petstore_api', new GraphqlBlock([$returns]))]]),
+            Protocols::all(),
+        );
+
+        self::assertEquals([new Diagnostic('Int is GraphQL\'s name: write integer', new SourceLocation('src/A.php', 3))], $result->errors);
+    }
+
+    public function testRejectsTheArgumentsOfAFieldThatNameNoSchemaAtTheFieldLine(): void
+    {
+        $reviews = new ArrayNode(new RefNode('Review'));
+        $reviews->extra = new GraphqlExtra(null, 'ReviewsArgs');
+        $pet = new NamedSchema(
+            'Pet',
+            new ObjectNode([new Property('reviews', $reviews, new SourceLocation('src/Pet.php', 5), 'graphql')]),
+            new SourceLocation('src/Pet.php', 1),
+        );
+        $review = new NamedSchema('Review', new ObjectNode([]), new SourceLocation('src/Review.php', 1));
+
+        $result = self::merge([], [$pet, $review]);
+
+        self::assertEquals(
+            [new Diagnostic('schema "ReviewsArgs" is not declared: reference a schema by its name in the contract', new SourceLocation('src/Pet.php', 5))],
+            $result->errors,
         );
     }
 

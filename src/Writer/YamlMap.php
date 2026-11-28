@@ -23,4 +23,21 @@ final class YamlMap
     {
         $this->pairs[] = [$key, $value];
     }
+
+    /**
+     * Replaces the value of the key where it is, or adds the pair when the key is not there.
+     *
+     * @param Value $value
+     */
+    public function set(int|string $key, YamlMap|array|string|bool|null $value): void
+    {
+        foreach ($this->pairs as $index => [$existing]) {
+            if ($existing === $key) {
+                $this->pairs[$index] = [$key, $value];
+
+                return;
+            }
+        }
+        $this->add($key, $value);
+    }
 }

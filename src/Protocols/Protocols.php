@@ -11,6 +11,6 @@ final class Protocols
      */
     public static function all(): array
     {
-        return [new RestProtocol()];
+        return [new RestProtocol(), new GraphqlProtocol()];
     }
 }

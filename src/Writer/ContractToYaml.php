@@ -151,6 +151,11 @@ final class ContractToYaml
         } elseif ($node instanceof PrimitiveNode) {
             $fields->add('type', $node->type);
         }
+        if ($node->extra !== null) {
+            foreach ($this->protocols as $protocol) {
+                $protocol->extraToYaml($node->extra, $fields);
+            }
+        }
         if ($node->optional) {
             $fields->add('optional', true);
         }

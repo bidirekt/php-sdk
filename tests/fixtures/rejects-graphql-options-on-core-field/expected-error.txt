@@ -1,0 +1,4 @@
+clients.php:16 unknown argument "scalar" in #[BidirektField]: write name, type, items, values, optional, nullable, description or union; for GraphQL, use #[BidirektGraphqlField]
+clients.php:20 unknown argument "arguments" in #[BidirektField]: write name, type, items, values, optional, nullable, description or union; for GraphQL, use #[BidirektGraphqlField]
+clients.php:27 cannot read "scalar=DateTime" in "@bidirekt field": write "<key>=<value>" with key type, items, values, name, optional, nullable, description or union; for GraphQL, use "@bidirekt graphql field"
+clients.php:36 cannot read "scalar=DateTime" in "@bidirekt field": write "<key>=<value>" with key type, items, values, optional, nullable, description or union; for GraphQL, use "@bidirekt graphql field"

@@ -1,0 +1,6 @@
+clients.php:16 "@bidirekt returns" needs a "@bidirekt graphql consumes" tag in the same comment
+clients.php:25 "@bidirekt response" needs a "@bidirekt rest provides" or "@bidirekt rest consumes" tag in the same comment
+clients.php:33 a comment declares one handler: move "@bidirekt graphql consumes petstore_api query pets" to its own comment
+clients.php:34 "@bidirekt returns" needs a "@bidirekt graphql consumes" tag in the same comment
+clients.php:43 #[BidirektGraphqlConsumer] and "@bidirekt graphql consumes petstore_api query petCount" are both on this handler: keep one
+clients.php:46 #[BidirektGraphqlConsumer] and "@bidirekt graphql consumes petstore_api query petCount" are both on this handler: keep one

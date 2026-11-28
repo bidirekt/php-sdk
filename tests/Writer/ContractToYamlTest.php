@@ -12,6 +12,11 @@ use Bidirekt\PhpSdk\Model\NamedSchema;
 use Bidirekt\PhpSdk\Model\ObjectNode;
 use Bidirekt\PhpSdk\Model\PrimitiveNode;
 use Bidirekt\PhpSdk\Model\Property;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\Graph;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlBlock;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlExtra;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\Operation;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\SchemaUse;
 use Bidirekt\PhpSdk\Model\Protocols\Rest\Body;
 use Bidirekt\PhpSdk\Model\Protocols\Rest\Response;
 use Bidirekt\PhpSdk\Model\Protocols\Rest\RestBlock;
@@ -442,6 +447,63 @@ final class ContractToYamlTest extends TestCase
         $contract = new Contract([], [], [new NamedSchema('Pet', new ObjectNode($properties), $at)]);
 
         self::assertSame(self::HEADER . self::FREE_TEXT_YAML, self::toYaml($contract));
+    }
+
+    public function testWritesTheGraphqlBlocksWithTheirScalarsAndArguments(): void
+    {
+        $at = new SourceLocation('src/Client.php', 1);
+        $bornAt = new PrimitiveNode('string');
+        $bornAt->extra = new GraphqlExtra('DateTime');
+        $reviews = new ArrayNode(new RefNode('Review'));
+        $reviews->extra = new GraphqlExtra(null, 'ReviewsArgs');
+        $contract = new Contract(
+            ['graphql' => new GraphqlBlock([], new Graph('petstore_graph', $at))],
+            ['petstore_api' => ['graphql' => new GraphqlBlock([
+                new Operation('mutation', 'adoptPet', new SchemaUse('AdoptArgs', $at), new SchemaUse('Pet', $at), $at),
+                new Operation('query', 'pets', null, new SchemaUse('PetList', $at), $at),
+                new Operation('query', 'pet', new SchemaUse('PetArgs', $at), new SchemaUse('Pet', $at), $at),
+            ])]],
+            [new NamedSchema('Pet', new ObjectNode([
+                new Property('bornAt', self::flagged($bornAt, false, true), $at),
+                new Property('reviews', $reviews, $at),
+            ]), $at)],
+        );
+
+        self::assertSame(
+            self::HEADER . <<<'YAML'
+                provides:
+                  graphql:
+                    graph: petstore_graph
+                consumes:
+                  petstore_api:
+                    graphql:
+                      query:
+                        pet:
+                          arguments: PetArgs
+                          returns: Pet
+                        pets:
+                          returns: PetList
+                      mutation:
+                        adoptPet:
+                          arguments: AdoptArgs
+                          returns: Pet
+                schemas:
+                  Pet:
+                    type: object
+                    properties:
+                      bornAt:
+                        type: scalar
+                        name: DateTime
+                        nullable: true
+                      reviews:
+                        type: array
+                        items:
+                          ref: Review
+                        arguments: ReviewsArgs
+
+                YAML,
+            self::toYaml($contract),
+        );
     }
 
     private static function toYaml(Contract $contract): string

@@ -1,0 +1,2 @@
+resolvers.php:5 the graph is declared as "petstore_graph" and "other_graph": declare one graph name in every #[BidirektGraph] and "@bidirekt graph"
+reviews.php:3 the graph is declared as "petstore_graph" and "other_graph": declare one graph name in every #[BidirektGraph] and "@bidirekt graph"
