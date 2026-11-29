@@ -14,7 +14,7 @@ services:
       retries: 15
 
   broker:
-    image: ghcr.io/bidirekt/broker:0.4.0
+    image: ghcr.io/bidirekt/broker:0.5.0
     environment:
       BIDIREKT_DATABASE_URL: postgres://broker:broker@postgres:5432/broker?sslmode=disable
       BIDIREKT_PUBLIC_URL: http://localhost:8080
@@ -36,13 +36,27 @@ services:
     volumes:
       - ./setup.sh:/setup.sh:ro
 
+  php:
+    image: composer:2.11.2
+    profiles: [php]
+    entrypoint: [sh, /checkout/tests/e2e/generate.sh]
+    environment:
+      COMPOSER_ALLOW_SUPERUSER: 1
+      COMPOSER_NO_INTERACTION: 1
+    volumes:
+      - ../..:/checkout:ro
+      - fixtures:/work
+
   cli:
-    image: ghcr.io/bidirekt/cli:0.4.0
+    image: ghcr.io/bidirekt/cli:0.5.0
     profiles: [cli]
     network_mode: service:broker
-    working_dir: /fixtures
+    working_dir: /work
     environment:
       BIDIREKT_BROKER_URL: http://localhost:8080
       BIDIREKT_API_KEY:
     volumes:
-      - ../fixtures:/fixtures:ro
+      - fixtures:/work:ro
+
+volumes:
+  fixtures:
