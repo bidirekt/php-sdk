@@ -1,7 +1,7 @@
 <?php
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 enum PetStatus: string
@@ -19,6 +19,6 @@ final class Pet
 
 final class PetsController
 {
-    #[BidirektProvider(method: 'GET', path: '/pets/status', responses: [200 => PetStatus::class])]
+    #[BidirektRestProvider(method: 'GET', path: '/pets/status', responses: [200 => PetStatus::class])]
     public function status(): void {}
 }

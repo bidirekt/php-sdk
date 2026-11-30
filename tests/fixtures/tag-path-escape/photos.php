@@ -11,7 +11,7 @@ final class Photo
 }
 
 /**
- * @bidirekt provides GET /pets/*\/photos
+ * @bidirekt rest provides GET /pets/*\/photos
  * @bidirekt response 200 Photo[]
  */
 function listPhotos(): array

@@ -20,15 +20,15 @@ use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Stmt;
 
 /**
- * Reads the `@bidirekt provides` and `@bidirekt consumes` docblocks into resources, a docblock declaring
+ * Reads the `@bidirekt rest provides` and `@bidirekt rest consumes` docblocks into resources, a docblock declaring
  * one handler with its `request` and `response` tags and the schemas its `schema` and `field` tags write.
  * Bodies and fields name schemas by their name in the contract.
  */
 final class TagsToResources
 {
     private const USAGES = [
-        'provides' => ['@bidirekt provides <METHOD> <path>', 2],
-        'consumes' => ['@bidirekt consumes <provider> <METHOD> <path>', 3],
+        'provides' => ['@bidirekt rest provides <METHOD> <path>', 2],
+        'consumes' => ['@bidirekt rest consumes <provider> <METHOD> <path>', 3],
     ];
 
     private const BLOCK_FIELD_KEYS = ['type', 'items', 'values', 'optional', 'nullable', 'description', 'union'];
@@ -69,12 +69,12 @@ final class TagsToResources
 
     private function commentToDeclarations(TaggedComment $comment): ?Contract
     {
-        $handlers = $comment->tagsWith('provides', 'consumes');
+        $handlers = $comment->handlers();
         $bodies = $comment->tagsWith('request', 'response');
         if ($handlers === []) {
             foreach ($bodies as $tag) {
                 $this->errors[] = new Diagnostic(
-                    sprintf('"@bidirekt %s" needs a "@bidirekt provides" or "@bidirekt consumes" tag in the same comment', $tag->keyword),
+                    sprintf('"@bidirekt %s" needs a "@bidirekt rest provides" or "@bidirekt rest consumes" tag in the same comment', $tag->keyword),
                     $tag->location,
                 );
             }
@@ -85,7 +85,7 @@ final class TagsToResources
         $id = spl_object_id($comment->element);
         if (isset($this->handled[$id])) {
             $this->errors[] = new Diagnostic(
-                'a handler is declared more than once on this element: keep one "@bidirekt provides" or "@bidirekt consumes" comment',
+                'a handler is declared more than once on this element: keep one "@bidirekt rest provides" or "@bidirekt rest consumes" comment',
                 $handler->location,
             );
 
@@ -235,7 +235,7 @@ final class TagsToResources
         $found = [];
         foreach (self::elementToFunctions($element) as $function) {
             foreach (SdkAttributes::elementToSdkAttributes($function, $file) as $attribute) {
-                if ($attribute->name === 'BidirektProvider' || $attribute->name === 'BidirektConsumer') {
+                if (in_array($attribute->class, SdkAttributes::HANDLER_CLASSES, true)) {
                     $found[] = $attribute;
                 }
             }
@@ -348,18 +348,26 @@ final class TagsToResources
         if ($handler->error !== null) {
             return $handler->error;
         }
-        [$usage, $count] = self::USAGES[$handler->keyword] ?? self::USAGES['provides'];
-        if (count($handler->arguments) !== $count) {
+        $endpointArguments = $handler->arguments;
+        $form = array_shift($endpointArguments);
+        if ($form !== 'provides' && $form !== 'consumes') {
+            return new Diagnostic(
+                sprintf('cannot read "%s": write "%s" or "%s"', $handler->tagToText(), self::USAGES['provides'][0], self::USAGES['consumes'][0]),
+                $handler->location,
+            );
+        }
+        [$usage, $count] = self::USAGES[$form];
+        if (count($endpointArguments) !== $count) {
             return new Diagnostic(sprintf('cannot read "%s": write "%s"', $handler->tagToText(), $usage), $handler->location);
         }
-        [$method, $path] = array_slice($handler->arguments, -2);
+        [$method, $path] = array_slice($endpointArguments, -2);
         $uppercase = HandlersToResources::methodToUppercaseError($method, $handler->location);
         if ($uppercase !== null) {
             return $uppercase;
         }
         $provider = null;
-        if ($handler->keyword === 'consumes') {
-            $provider = $handler->arguments[0];
+        if ($form === 'consumes') {
+            $provider = $endpointArguments[0];
         }
 
         return [$provider, $method, $path];

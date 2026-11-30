@@ -1,6 +1,6 @@
 <?php
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektField;
 use Bidirekt\PhpSdk\BidirektSchema;
 
@@ -20,12 +20,12 @@ final class ChargeSummary
 
 final class CheckoutClient
 {
-    #[BidirektConsumer(provider: 'payments_api', method: 'GET', path: '/charges/*', responses: [200 => Charge::class])]
+    #[BidirektRestConsumer(provider: 'payments_api', method: 'GET', path: '/charges/*', responses: [200 => Charge::class])]
     public function find(): void {}
 }
 
 final class ReportClient
 {
-    #[BidirektConsumer(provider: 'payments_api', method: 'GET', path: '/charges/*', responses: [200 => ChargeSummary::class])]
+    #[BidirektRestConsumer(provider: 'payments_api', method: 'GET', path: '/charges/*', responses: [200 => ChargeSummary::class])]
     public function summary(): void {}
 }

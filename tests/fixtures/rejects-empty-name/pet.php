@@ -1,7 +1,7 @@
 <?php
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 #[BidirektSchema(name: '')]
@@ -20,7 +20,7 @@ final class Owner
 
 final class OwnersController
 {
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'GET',
         path: '/owners',
         responses: [200 => ['list' => Owner::class, 'name' => '']],

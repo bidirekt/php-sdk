@@ -1,14 +1,14 @@
 <?php
 
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 
 final class PetsController
 {
     /**
-     * @bidirekt provides GET /pets
+     * @bidirekt rest provides GET /pets
      * @bidirekt response 200
      */
-    #[BidirektProvider(method: 'GET', path: '/pets', responses: [204 => null])]
+    #[BidirektRestProvider(method: 'GET', path: '/pets', responses: [204 => null])]
     public function list(): void
     {
     }

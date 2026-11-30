@@ -1,7 +1,7 @@
 <?php
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 #[BidirektSchema(nmae: 'Keeper')]
@@ -40,5 +40,5 @@ final class Pet
     public Breeder $breeder;
 }
 
-#[BidirektProvider(method: 'GET', path: '/owners', responses: [200 => Owner::class])]
+#[BidirektRestProvider(method: 'GET', path: '/owners', responses: [200 => Owner::class])]
 function owners() {}

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Storefront\Petstore;
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use GuzzleHttp\ClientInterface;
 
 final class PetstoreClient
@@ -14,7 +14,7 @@ final class PetstoreClient
     }
 
     /**
-     * @bidirekt consumes petstore_api GET /pets
+     * @bidirekt rest consumes petstore_api GET /pets
      * @bidirekt response 200 Pet[]
      *
      * @return list<Pet>
@@ -30,7 +30,7 @@ final class PetstoreClient
         return $pets;
     }
 
-    #[BidirektConsumer(provider: 'petstore_api', method: 'GET', path: '/pets/*', responses: [200 => Pet::class, 404 => null])]
+    #[BidirektRestConsumer(provider: 'petstore_api', method: 'GET', path: '/pets/*', responses: [200 => Pet::class, 404 => null])]
     public function pet(int $id): ?Pet
     {
         $response = $this->http->request('GET', '/pets/' . $id, ['http_errors' => false]);

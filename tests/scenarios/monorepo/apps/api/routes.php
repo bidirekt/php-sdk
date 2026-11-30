@@ -7,7 +7,7 @@ use Acme\Api\Http\Problem;
 use Acme\Api\Pets\NewPet;
 use Acme\Api\Pets\Pet;
 use Acme\Api\Pets\PetRepository;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Fig\Http\Message\StatusCodeInterface as Status;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -16,7 +16,7 @@ use Slim\App;
 return function (App $app, PetRepository $pets): void {
     $app->get(
         '/pets',
-        #[BidirektProvider(method: 'GET', path: '/pets', responses: [Status::STATUS_OK => [Pet::class]])]
+        #[BidirektRestProvider(method: 'GET', path: '/pets', responses: [Status::STATUS_OK => [Pet::class]])]
         function (Request $request, Response $response) use ($pets): Response {
             return Json::respond($response, $pets->all());
         },
@@ -24,7 +24,7 @@ return function (App $app, PetRepository $pets): void {
 
     $app->get(
         '/pets/{id}',
-        #[BidirektProvider(method: 'GET', path: '/pets/*', responses: [Status::STATUS_OK => Pet::class, Status::STATUS_NOT_FOUND => Problem::class])]
+        #[BidirektRestProvider(method: 'GET', path: '/pets/*', responses: [Status::STATUS_OK => Pet::class, Status::STATUS_NOT_FOUND => Problem::class])]
         function (Request $request, Response $response, array $args) use ($pets): Response {
             $pet = $pets->find((int) $args['id']);
             if ($pet === null) {
@@ -37,7 +37,7 @@ return function (App $app, PetRepository $pets): void {
 
     $app->post(
         '/pets',
-        #[BidirektProvider(
+        #[BidirektRestProvider(
             method: 'POST',
             path: '/pets',
             request: NewPet::class,

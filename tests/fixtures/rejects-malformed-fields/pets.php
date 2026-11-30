@@ -1,7 +1,7 @@
 <?php
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 #[BidirektSchema(fields: [
@@ -17,7 +17,7 @@ final class Pet
 
 final class OrdersController
 {
-    #[BidirektProvider(method: 'GET', path: '/orders/*', responses: [200 => 'Order'])]
+    #[BidirektRestProvider(method: 'GET', path: '/orders/*', responses: [200 => 'Order'])]
     #[BidirektSchema(name: 'Order', fields: [
         new BidirektField('petId'),
         new BidirektField('payment', type: 'string', union: ['card' => 'Card']),

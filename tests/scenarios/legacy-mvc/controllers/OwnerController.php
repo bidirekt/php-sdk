@@ -3,7 +3,7 @@
 class OwnerController extends Controller
 {
     /**
-     * @bidirekt provides GET /owners/*
+     * @bidirekt rest provides GET /owners/*
      * @bidirekt response 200 Owner
      * @bidirekt response 404
      *
@@ -27,7 +27,7 @@ class OwnerController extends Controller
     /**
      * The pets of one owner.
      *
-     * @bidirekt provides GET /owners/*\/pets
+     * @bidirekt rest provides GET /owners/*\/pets
      * @bidirekt response 200 Pet[]
      *
      * @param string $id

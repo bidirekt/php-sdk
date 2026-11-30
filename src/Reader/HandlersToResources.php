@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Bidirekt\PhpSdk\Reader;
 
-use Bidirekt\PhpSdk\BidirektConsumer;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektSchema;
 use Bidirekt\PhpSdk\Model\Body;
 use Bidirekt\PhpSdk\Model\ConsumedResource;
@@ -20,7 +19,7 @@ use Bidirekt\PhpSdk\Model\SourceLocation;
 use PhpParser\Node\FunctionLike;
 
 /**
- * Reads `#[BidirektProvider]` and `#[BidirektConsumer]` on methods, functions, closures and arrow
+ * Reads `#[BidirektRestProvider]` and `#[BidirektRestConsumer]` on methods, functions, closures and arrow
  * functions into resources, and their `#[BidirektSchema(name:, fields:)]` into schemas, each where it is
  * written: a handler in a trait or a parent counts once.
  */
@@ -52,7 +51,7 @@ final class HandlersToResources
 
                         continue;
                     }
-                    if ($attribute->name !== 'BidirektProvider' && $attribute->name !== 'BidirektConsumer') {
+                    if (!in_array($attribute->class, SdkAttributes::HANDLER_CLASSES, true)) {
                         continue;
                     }
                     $read = $this->attributeToDeclarations($attribute);
@@ -142,17 +141,13 @@ final class HandlersToResources
     private function attributeToDeclarations(SdkAttribute $attribute): Contract|array
     {
         $what = sprintf('#[%s]', $attribute->name);
-        $parameters = SdkAttributes::classToParameters(BidirektProvider::class);
-        if ($attribute->name === 'BidirektConsumer') {
-            $parameters = SdkAttributes::classToParameters(BidirektConsumer::class);
-        }
-        $arguments = $this->evaluator->argumentsToNamed($attribute->arguments, $parameters, $what, $attribute->location);
+        $arguments = $this->evaluator->argumentsToNamed($attribute->arguments, SdkAttributes::classToParameters($attribute->class), $what, $attribute->location);
         if (is_array($arguments)) {
             return $arguments;
         }
         $errors = [];
         $provider = null;
-        if ($attribute->name === 'BidirektConsumer') {
+        if ($attribute->class === BidirektRestConsumer::class) {
             $provider = self::requiredString($arguments, 'provider', $what, $errors);
         }
         $method = self::requiredString($arguments, 'method', $what, $errors);

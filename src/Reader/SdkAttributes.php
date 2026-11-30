@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Bidirekt\PhpSdk\Reader;
 
-use Bidirekt\PhpSdk\BidirektConsumer;
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 use Bidirekt\PhpSdk\Model\Diagnostic;
 use PhpParser\Node;
@@ -33,7 +33,15 @@ use ReflectionParameter;
  */
 final class SdkAttributes
 {
-    private const CLASSES = [BidirektSchema::class, BidirektField::class, BidirektProvider::class, BidirektConsumer::class];
+    public const HANDLER_CLASSES = [BidirektRestProvider::class, BidirektRestConsumer::class];
+
+    private const CLASSES = [BidirektSchema::class, BidirektField::class, ...self::HANDLER_CLASSES];
+
+    /** The SDK attributes that were renamed: their former fully-qualified name => the class they are now */
+    private const RENAMED = [
+        'Bidirekt\\PhpSdk\\BidirektProvider' => BidirektRestProvider::class,
+        'Bidirekt\\PhpSdk\\BidirektConsumer' => BidirektRestConsumer::class,
+    ];
 
     /** @var array<class-string, list<string>> SDK attribute class => its parameters, read once: every annotation asks */
     private static array $parameters = [];
@@ -75,9 +83,9 @@ final class SdkAttributes
                 continue;
             }
             foreach ($group->attrs as $attribute) {
-                $name = self::attributeToSdkName($attribute);
-                if ($name !== null) {
-                    $found[] = new SdkAttribute($name, ExpressionToSummary::argumentsToSummaries($attribute->args, $file), $file->locationOf($attribute));
+                $class = self::attributeToSdkClass($attribute);
+                if ($class !== null) {
+                    $found[] = new SdkAttribute($class, ExpressionToSummary::argumentsToSummaries($attribute->args, $file), $file->locationOf($attribute));
                 }
             }
         }
@@ -86,18 +94,50 @@ final class SdkAttributes
     }
 
     /**
-     * @return string|null the SDK attribute's short name, or null for any other attribute
+     * @template T of string
+     *
+     * @param list<T> $classes
+     *
+     * @return T|null the class of $classes the attribute resolves to, or null for any other attribute
      */
-    public static function attributeToSdkName(Attribute $attribute): ?string
+    public static function attributeToSdkClass(Attribute $attribute, array $classes = self::CLASSES): ?string
     {
-        $resolved = strtolower($attribute->name->toString());
-        foreach (self::CLASSES as $class) {
+        $resolved = $attribute->name->toLowerString();
+        foreach ($classes as $class) {
             if (strtolower($class) === $resolved) {
-                return SchemaNaming::classToShortName($class);
+                return $class;
             }
         }
 
         return null;
+    }
+
+    /**
+     * An error for each attribute written with the former name of a renamed SDK attribute, imported or
+     * not, that tells its new name.
+     *
+     * @return list<Diagnostic>
+     */
+    public static function fileToRenamedErrors(ParsedFile $file): array
+    {
+        $errors = [];
+        foreach ($file->nodes->attributes as $attribute) {
+            $former = self::attributeToFormerClass($attribute);
+            if ($former === null) {
+                continue;
+            }
+            $errors[] = new Diagnostic(
+                sprintf(
+                    '#[%s] was renamed, so it is not read: write #[%s] and use %s',
+                    SchemaNaming::classToShortName($former),
+                    SchemaNaming::classToShortName(self::RENAMED[$former]),
+                    self::RENAMED[$former],
+                ),
+                $file->locationOf($attribute),
+            );
+        }
+
+        return $errors;
     }
 
     /**
@@ -151,15 +191,20 @@ final class SdkAttributes
      * short name without its `use`, or a qualified name without the leading `\`, like
      * `Bidirekt\PhpSdk\BidirektField` inside `namespace App`. Null for any other name.
      *
-     * @param Node $node the node the name is written in
+     * @template T of string
+     *
+     * @param Node    $node    the node the name is written in
+     * @param list<T> $classes
+     *
+     * @return T|null
      */
-    public static function nameToUnimportedClass(Name $name, Node $node): ?string
+    public static function nameToUnimportedClass(Name $name, Node $node, array $classes = self::CLASSES): ?string
     {
         $original = $name->getAttribute('originalName');
-        if (!$original instanceof Name || $original->isFullyQualified() || in_array($name->toLowerString(), array_map('strtolower', self::CLASSES), true)) {
+        if (!$original instanceof Name || $original->isFullyQualified() || in_array($name->toLowerString(), array_map('strtolower', $classes), true)) {
             return null;
         }
-        $class = self::writtenNameToClass($original);
+        $class = self::writtenNameToClass($original, $classes);
         $unimported = Name::concat(NameContextVisitor::nodeToNameContext($node)->getNamespace(), $original);
         if ($class === null || $unimported === null || $unimported->toLowerString() !== $name->toLowerString()) {
             return null;
@@ -193,7 +238,7 @@ final class SdkAttributes
 
     /**
      * A warning for each SDK attribute on an element the reader does not read it on, like
-     * #[BidirektProvider] on a class.
+     * #[BidirektRestProvider] on a class.
      *
      * @return list<Diagnostic>
      */
@@ -201,9 +246,13 @@ final class SdkAttributes
     {
         $warnings = [];
         foreach ($file->nodes->attributes as $attribute) {
-            $name = self::attributeToSdkName($attribute);
+            $class = self::attributeToSdkClass($attribute);
             $element = $file->nodes->elementOf($attribute);
-            if ($name === null || $element === null || self::isReadOn($name, $element)) {
+            if ($class === null || $element === null) {
+                continue;
+            }
+            $name = SchemaNaming::classToShortName($class);
+            if (self::isReadOn($name, $element)) {
                 continue;
             }
             $warnings[] = new Diagnostic(
@@ -265,13 +314,30 @@ final class SdkAttributes
     }
 
     /**
-     * The SDK class whose fully-qualified name ends with the written name, segment by segment:
-     * `BidirektField`, `PhpSdk\BidirektField` and `Bidirekt\PhpSdk\BidirektField` all name BidirektField.
+     * The former SDK class an attribute is written with: imported, fully qualified, or written without its
+     * `use` so that PHP resolves it to the current namespace.
      */
-    private static function writtenNameToClass(Name $written): ?string
+    private static function attributeToFormerClass(Attribute $attribute): ?string
+    {
+        $formers = array_keys(self::RENAMED);
+
+        return self::attributeToSdkClass($attribute, $formers) ?? self::nameToUnimportedClass($attribute->name, $attribute, $formers);
+    }
+
+    /**
+     * The class of $classes whose fully-qualified name ends with the written name, segment by segment:
+     * `BidirektField`, `PhpSdk\BidirektField` and `Bidirekt\PhpSdk\BidirektField` all name BidirektField.
+     *
+     * @template T of string
+     *
+     * @param list<T> $classes
+     *
+     * @return T|null
+     */
+    private static function writtenNameToClass(Name $written, array $classes): ?string
     {
         $suffix = '\\' . $written->toLowerString();
-        foreach (self::CLASSES as $class) {
+        foreach ($classes as $class) {
             if (str_ends_with('\\' . strtolower($class), $suffix)) {
                 return $class;
             }

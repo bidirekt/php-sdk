@@ -14,11 +14,11 @@ final class Pet
     public string $name;
 }
 
-/** Lists the pets. @bidirekt provides GET /pets */
+/** Lists the pets. @bidirekt rest provides GET /pets */
 function listPets(): void {}
 
 /**
- * Finds a pet. @bidirekt provides GET /pets/*
+ * Finds a pet. @bidirekt rest provides GET /pets/*
  * It answers 200. @bidirekt response 200
  */
 function findPet(): void {}

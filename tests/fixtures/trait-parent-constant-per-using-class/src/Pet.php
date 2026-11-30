@@ -3,7 +3,7 @@
 namespace App;
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 trait HasStatus
@@ -29,6 +29,6 @@ final class PetB extends BaseB
 
 final class Controller
 {
-    #[BidirektProvider(method: 'GET', path: '/status', responses: [200 => Status::class])]
+    #[BidirektRestProvider(method: 'GET', path: '/status', responses: [200 => Status::class])]
     public function status(): Status { return Status::On; }
 }

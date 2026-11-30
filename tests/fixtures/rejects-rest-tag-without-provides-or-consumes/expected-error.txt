@@ -1,0 +1,2 @@
+pets.php:4 cannot read "@bidirekt rest": write "@bidirekt rest provides <METHOD> <path>" or "@bidirekt rest consumes <provider> <METHOD> <path>"
+pets.php:12 cannot read "@bidirekt rest handles GET /pets": write "@bidirekt rest provides <METHOD> <path>" or "@bidirekt rest consumes <provider> <METHOD> <path>"

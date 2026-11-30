@@ -1,7 +1,7 @@
 <?php
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 #[BidirektSchema(fields: [])]
@@ -12,11 +12,11 @@ final class Pet
 
 final class HealthController
 {
-    #[BidirektProvider(method: 'GET', path: '/health', responses: [200 => 'Health'])]
+    #[BidirektRestProvider(method: 'GET', path: '/health', responses: [200 => 'Health'])]
     #[BidirektSchema(name: 'Health', fields: [])]
     public function health(): void {}
 
-    #[BidirektProvider(method: 'GET', path: '/ready', responses: [200 => 'Ready'])]
+    #[BidirektRestProvider(method: 'GET', path: '/ready', responses: [200 => 'Ready'])]
     #[BidirektSchema(name: 'Ready')]
     public function ready(): void {}
 }

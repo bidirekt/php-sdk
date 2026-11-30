@@ -53,17 +53,17 @@ final class ParserErrorToDiagnosticTest extends TestCase
     public function cutPaths(): iterable
     {
         yield 'tag above more tags' => [
-            "<?php\n\n/**\n * @bidirekt provides GET /owners/*/pets\n * @bidirekt response 200 Pet[]\n */\nfunction pets() {}\n",
+            "<?php\n\n/**\n * @bidirekt rest provides GET /owners/*/pets\n * @bidirekt response 200 Pet[]\n */\nfunction pets() {}\n",
             '"*/" in "/owners/*/pets" ends the docblock: write "/owners/*\\/pets"',
             4,
         ];
         yield 'last tag of a method docblock' => [
-            "<?php\nfinal class Owners\n{\n    /**\n     * @bidirekt provides GET /owners/*/pets\n     */\n    public function pets(): void {}\n}\n",
+            "<?php\nfinal class Owners\n{\n    /**\n     * @bidirekt rest provides GET /owners/*/pets\n     */\n    public function pets(): void {}\n}\n",
             '"*/" in "/owners/*/pets" ends the docblock: write "/owners/*\\/pets"',
             5,
         ];
         yield 'one-line docblock with two wildcards' => [
-            "<?php\n/** @bidirekt provides GET /a/*/b/*/c */\nfunction f() {}\n",
+            "<?php\n/** @bidirekt rest provides GET /a/*/b/*/c */\nfunction f() {}\n",
             '"*/" in "/a/*/b/*/c" ends the docblock: write "/a/*\\/b/*\\/c"',
             2,
         ];
@@ -83,8 +83,8 @@ final class ParserErrorToDiagnosticTest extends TestCase
     public function ordinaryErrors(): iterable
     {
         yield 'a docblock without a tag' => ["<?php\n/**\n * Lists /owners/*/pets\n */\nfunction f() {}\n", 'unexpected token "/"', 4];
-        yield 'an error below a closed docblock' => ["<?php\n/**\n * @bidirekt provides GET /owners\n */\nfunction f() {}\n\$x = 1 2;\n", 'unexpected integer "2"', 6];
-        yield 'a tag line that ends the docblock' => ["<?php\n/** @bidirekt provides GET /owners */\n\$x = 1 2;\n", 'unexpected integer "2"', 3];
+        yield 'an error below a closed docblock' => ["<?php\n/**\n * @bidirekt rest provides GET /owners\n */\nfunction f() {}\n\$x = 1 2;\n", 'unexpected integer "2"', 6];
+        yield 'a tag line that ends the docblock' => ["<?php\n/** @bidirekt rest provides GET /owners */\n\$x = 1 2;\n", 'unexpected integer "2"', 3];
     }
 
     /**

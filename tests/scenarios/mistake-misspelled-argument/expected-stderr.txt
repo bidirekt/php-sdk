@@ -1,1 +1,1 @@
-app/routes.php:59 unknown argument "response" in #[BidirektProvider]: write method, path, responses or request
+app/routes.php:59 unknown argument "response" in #[BidirektRestProvider]: write method, path, responses or request

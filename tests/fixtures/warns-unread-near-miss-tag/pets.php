@@ -1,7 +1,7 @@
 <?php
 
 $pets = $app
-    /** @Bidirekt provides GET /pets */
+    /** @Bidirekt rest provides GET /pets */
     ->get('/pets');
 
 $toys = $app
@@ -15,11 +15,11 @@ $owners = $app
     ->get('/owners');
 
 $people = $app
-    /** @BidirektProvider is an attribute. */
+    /** @BidirektRestProvider is an attribute. */
     ->get('/people');
 
 /**
- * @bidirekt provides GET /owners
+ * @bidirekt rest provides GET /owners
  * @bidirekt response 200
  */
 function listOwners(): void {}

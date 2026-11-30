@@ -16,7 +16,7 @@ $app->addErrorMiddleware(false, true, true);
 $adoptions = [7 => new Adoption(7, 'Ana')];
 
 /**
- * @bidirekt provides GET /adoptions/{petId}
+ * @bidirekt rest provides GET /adoptions/{petId}
  * @bidirekt response 200 Adoption
  * @bidirekt response 404
  */

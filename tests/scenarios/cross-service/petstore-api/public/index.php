@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\NewPet;
 use App\Pet;
 use App\PetRepository;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Factory\AppFactory;
@@ -28,13 +28,13 @@ function json(Response $response, mixed $body, int $status = 200): Response
 
 $app->get(
     '/pets',
-    #[BidirektProvider(method: 'GET', path: '/pets', responses: [200 => [Pet::class]])]
+    #[BidirektRestProvider(method: 'GET', path: '/pets', responses: [200 => [Pet::class]])]
     fn (Request $request, Response $response): Response => json($response, $pets->all()),
 );
 
 $app->get(
     '/pets/{id}',
-    #[BidirektProvider(method: 'GET', path: '/pets/*', responses: [200 => Pet::class, 404 => null])]
+    #[BidirektRestProvider(method: 'GET', path: '/pets/*', responses: [200 => Pet::class, 404 => null])]
     function (Request $request, Response $response, array $args) use ($pets): Response {
         $pet = $pets->find((int) $args['id']);
         if ($pet === null) {
@@ -47,7 +47,7 @@ $app->get(
 
 $app->post(
     '/pets',
-    #[BidirektProvider(method: 'POST', path: '/pets', request: NewPet::class, responses: [201 => Pet::class, 422 => null])]
+    #[BidirektRestProvider(method: 'POST', path: '/pets', request: NewPet::class, responses: [201 => Pet::class, 422 => null])]
     function (Request $request, Response $response) use ($pets): Response {
         $body = $request->getParsedBody();
         $newPet = NewPet::fromBody(is_array($body) ? $body : []);

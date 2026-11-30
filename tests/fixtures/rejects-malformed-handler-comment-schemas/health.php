@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @bidirekt provides GET /health
+ * @bidirekt rest provides GET /health
  * @bidirekt response 200 Health
  * @bidirekt field status type=string
  *
@@ -16,7 +16,7 @@
 function health() {}
 
 /**
- * @bidirekt provides GET /status
+ * @bidirekt rest provides GET /status
  * @bidirekt response 200 Health
  *
  * @bidirekt schema Health
@@ -25,7 +25,7 @@ function health() {}
 function status() {}
 
 /**
- * @bidirekt consumes metrics_api GET /uptime
+ * @bidirekt rest consumes metrics_api GET /uptime
  * @bidirekt response 200 Uptime
  *
  * @bidirekt schema Uptime

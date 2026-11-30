@@ -1,6 +1,6 @@
 <?php
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektField;
 use Bidirekt\PhpSdk\BidirektSchema;
 
@@ -34,7 +34,7 @@ final class AuditEntry
 
 final class PaymentsClient
 {
-    #[BidirektConsumer(
+    #[BidirektRestConsumer(
         provider: 'payments_api',
         method: 'POST',
         path: '/charges',
@@ -43,10 +43,10 @@ final class PaymentsClient
     )]
     public function charge(): void {}
 
-    #[BidirektConsumer(provider: 'payments_api', method: 'GET', path: '/charges', responses: [200 => [Charge::class]])]
+    #[BidirektRestConsumer(provider: 'payments_api', method: 'GET', path: '/charges', responses: [200 => [Charge::class]])]
     public function list(): void {}
 
-    #[BidirektConsumer(
+    #[BidirektRestConsumer(
         provider: 'payments_api',
         method: 'GET',
         path: '/charges/recent',
@@ -54,10 +54,10 @@ final class PaymentsClient
     )]
     public function recent(): void {}
 
-    #[BidirektConsumer(provider: 'payments_api', method: 'GET', path: '/charges/*/receipt', responses: [200 => Receipt::class])]
+    #[BidirektRestConsumer(provider: 'payments_api', method: 'GET', path: '/charges/*/receipt', responses: [200 => Receipt::class])]
     public function receipt(): void {}
 
-    #[BidirektConsumer(
+    #[BidirektRestConsumer(
         provider: 'payments_api',
         method: 'PATCH',
         path: '/charges/*',
@@ -69,7 +69,7 @@ final class PaymentsClient
 
 final class AuditClient
 {
-    #[BidirektConsumer(
+    #[BidirektRestConsumer(
         provider: 'audit_api',
         method: 'PUT',
         path: '/entries/*',

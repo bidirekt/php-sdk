@@ -1,8 +1,8 @@
 <?php
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 #[BidirektSchema]
@@ -14,12 +14,12 @@ final class Pet
 
 final class PetsController
 {
-    #[BidirektProvider(method: 'GET', path: '/pets/*', responses: [200 => 'Pett'])]
+    #[BidirektRestProvider(method: 'GET', path: '/pets/*', responses: [200 => 'Pett'])]
     public function find(): void {}
 }
 
 final class ShelterClient
 {
-    #[BidirektConsumer(provider: 'shelter_api', method: 'POST', path: '/residents', request: 'NewPet', responses: [201 => ['Pets']])]
+    #[BidirektRestConsumer(provider: 'shelter_api', method: 'POST', path: '/residents', request: 'NewPet', responses: [201 => ['Pets']])]
     public function admit(): void {}
 }

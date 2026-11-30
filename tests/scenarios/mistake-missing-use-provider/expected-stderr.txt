@@ -1,1 +1,1 @@
-app/routes.php:58 #[BidirektProvider] resolves to "BidirektProvider", so it is not read: write use Bidirekt\PhpSdk\BidirektProvider
+app/routes.php:58 #[BidirektRestProvider] resolves to "BidirektRestProvider", so it is not read: write use Bidirekt\PhpSdk\BidirektRestProvider

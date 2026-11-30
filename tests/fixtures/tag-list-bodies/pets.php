@@ -13,7 +13,7 @@ final class Pet
 final class PetsController
 {
     /**
-     * @bidirekt provides GET /pets
+     * @bidirekt rest provides GET /pets
      * @bidirekt response 200 Pet[]
      */
     public function list(): array
@@ -22,7 +22,7 @@ final class PetsController
     }
 
     /**
-     * @bidirekt provides GET /pets/featured
+     * @bidirekt rest provides GET /pets/featured
      * @bidirekt response 200 Pet[] as PetCollection
      */
     public function featured(): array
@@ -31,7 +31,7 @@ final class PetsController
     }
 
     /**
-     * @bidirekt provides GET /pets/sold
+     * @bidirekt rest provides GET /pets/sold
      * @bidirekt response 200 Pet[]
      */
     public function sold(): array

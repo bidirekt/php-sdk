@@ -12,22 +12,38 @@ use Bidirekt\PhpSdk\Model\SourceLocation;
  */
 final class CommentTag
 {
-    public const KEYWORDS = ['provides', 'consumes', 'request', 'response', 'schema', 'field'];
+    public const KEYWORDS = ['rest', 'request', 'response', 'schema', 'field'];
+
+    /** keyword => the protocol that owns it; a protocol's own name is its handler tag, as `@bidirekt rest provides` */
+    public const PROTOCOLS = ['rest' => 'rest', 'request' => 'rest', 'response' => 'rest'];
+
+    /** The keywords that were renamed: former keyword => what to write instead */
+    public const RENAMED = ['provides' => 'rest provides', 'consumes' => 'rest consumes'];
 
     /**
      * @param string $keyword one of KEYWORDS
      * @param list<string> $arguments
      * @param Diagnostic|null $error why the tag cannot be read whatever its keyword, as quotes outside description="…"
+     * @param string|null $protocol the protocol that owns the keyword, null for `schema` and `field`
      */
     public function __construct(
         public string $keyword,
         public array $arguments,
         public SourceLocation $location,
         public ?Diagnostic $error = null,
+        public ?string $protocol = null,
     ) {}
 
     /**
-     * How messages show the tag: `@bidirekt provides GET /pets`.
+     * Whether the tag declares a handler: `@bidirekt rest provides …` or `@bidirekt rest consumes …`.
+     */
+    public function isHandler(): bool
+    {
+        return $this->protocol !== null && $this->keyword === $this->protocol;
+    }
+
+    /**
+     * How messages show the tag: `@bidirekt rest provides GET /pets`.
      */
     public function tagToText(): string
     {

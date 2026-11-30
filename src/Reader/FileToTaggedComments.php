@@ -142,7 +142,11 @@ final class FileToTaggedComments
             return null;
         }
         if (!in_array($keyword, CommentTag::KEYWORDS, true)) {
-            $read->errors[] = new Diagnostic(sprintf('unknown tag "@bidirekt %s": use %s', $keyword, NamesToChoice::namesToChoice(CommentTag::KEYWORDS)), $location);
+            $fix = sprintf('use %s', NamesToChoice::namesToChoice(CommentTag::KEYWORDS));
+            if (isset(CommentTag::RENAMED[$keyword])) {
+                $fix = sprintf('write "@bidirekt %s"', CommentTag::RENAMED[$keyword]);
+            }
+            $read->errors[] = new Diagnostic(sprintf('unknown tag "@bidirekt %s": %s', $keyword, $fix), $location);
 
             return null;
         }
@@ -291,7 +295,7 @@ final class FileToTaggedComments
      */
     private static function argumentsToTag(string $keyword, array $arguments, SourceLocation $location): CommentTag
     {
-        $tag = new CommentTag($keyword, $arguments, $location);
+        $tag = new CommentTag($keyword, $arguments, $location, protocol: CommentTag::PROTOCOLS[$keyword] ?? null);
         foreach ($arguments as $argument) {
             if (str_contains($argument, '"') && preg_match('/^description="[^"]*"$/', $argument) !== 1) {
                 $tag->error = new Diagnostic(

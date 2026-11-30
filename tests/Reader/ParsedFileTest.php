@@ -37,20 +37,20 @@ final class ParsedFileTest extends TestCase
                 public string $name,
             ) {}
 
-            #[BidirektProvider(method: 'GET', path: '/pets', responses: [200 => ['Pet']])]
+            #[BidirektRestProvider(method: 'GET', path: '/pets', responses: [200 => ['Pet']])]
             public function list(): array
             {
                 return [
-                    #[BidirektProvider(method: 'GET', path: '/a', responses: [200 => null])]
+                    #[BidirektRestProvider(method: 'GET', path: '/a', responses: [200 => null])]
                     static function () {},
-                    #[BidirektProvider(method: 'GET', path: '/b', responses: [200 => null])] /* note */
+                    #[BidirektRestProvider(method: 'GET', path: '/b', responses: [200 => null])] /* note */
                     fn () => null,
                     function () {},
                 ];
             }
         }
 
-        #[BidirektProvider(method: 'GET', path: '/health', responses: [200 => null])]
+        #[BidirektRestProvider(method: 'GET', path: '/health', responses: [200 => null])]
         function health(): void {}
         PHP;
 

@@ -1,7 +1,7 @@
 <?php
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 #[BidirektSchema(name: 'Health', fields: [
@@ -12,6 +12,6 @@ function healthSchemas(): void {}
 
 $check = #[BidirektSchema(name: 'HealthCheck', fields: [new BidirektField('ok', type: 'boolean')])] fn() => null;
 
-$app->get('/health', #[BidirektProvider(method: 'GET', path: '/health', responses: [200 => 'Health'])] function () {
+$app->get('/health', #[BidirektRestProvider(method: 'GET', path: '/health', responses: [200 => 'Health'])] function () {
     return ['status' => 'ok', 'checks' => []];
 });

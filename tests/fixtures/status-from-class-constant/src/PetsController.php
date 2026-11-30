@@ -2,14 +2,14 @@
 
 namespace App;
 
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Fig\Http\Message\StatusCodeInterface;
 
 final class PetsController implements StatusCodeInterface
 {
     private const STATUS_GONE = 410;
 
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'GET',
         path: '/pets/*',
         responses: [

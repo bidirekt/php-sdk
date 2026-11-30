@@ -15,7 +15,7 @@ final class Pet
     public string $name;
 
     /**
-     * @BidirektProvider and @BidirektConsumer go on handler methods.
+     * @BidirektRestProvider and @BidirektRestConsumer go on handler methods.
      * Kept out of the contract: it has no @BidirektField.
      */
     public string $internalNotes;

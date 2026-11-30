@@ -1,7 +1,7 @@
 <?php
 
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 
 final class Labels
@@ -24,7 +24,7 @@ final class Pet
 
 final class PetsController
 {
-    #[BidirektProvider(method: 'GET', path: '/pets/stats', responses: [200 => 'PetStats'])]
+    #[BidirektRestProvider(method: 'GET', path: '/pets/stats', responses: [200 => 'PetStats'])]
     #[BidirektSchema(name: 'PetStats', fields: [
         new BidirektField('total', type: 'integer', description: 'All pets, sold ones included'),
     ])]

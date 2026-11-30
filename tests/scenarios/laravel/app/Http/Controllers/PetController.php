@@ -8,14 +8,14 @@ use App\Http\Requests\UpdatePetStatusRequest;
 use App\Http\Resources\PetResource;
 use App\Models\Pet;
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 class PetController extends Controller
 {
-    #[BidirektProvider(method: 'GET', path: '/api/pets', responses: [200 => 'PetCollection'])]
+    #[BidirektRestProvider(method: 'GET', path: '/api/pets', responses: [200 => 'PetCollection'])]
     #[BidirektSchema(name: 'PetCollection', fields: [
         new BidirektField('data', type: 'array', items: PetResource::class),
     ])]
@@ -24,7 +24,7 @@ class PetController extends Controller
         return PetResource::collection(Pet::with('category')->orderBy('id')->get());
     }
 
-    #[BidirektProvider(
+    #[BidirektRestProvider(
         method: 'POST',
         path: '/api/pets',
         request: StorePetRequest::class,
@@ -50,7 +50,7 @@ class PetController extends Controller
         return new PetResource($pet->load('category'));
     }
 
-    #[BidirektProvider(method: 'GET', path: '/api/pets/*', responses: [200 => 'PetEnvelope', 404 => 'ErrorMessage'])]
+    #[BidirektRestProvider(method: 'GET', path: '/api/pets/*', responses: [200 => 'PetEnvelope', 404 => 'ErrorMessage'])]
     #[BidirektSchema(name: 'PetEnvelope', fields: [
         new BidirektField('data', type: PetResource::class),
     ])]
@@ -62,7 +62,7 @@ class PetController extends Controller
         return new PetResource($pet->load('category'));
     }
 
-    #[BidirektProvider('PUT', '/api/pets/*/status', [200 => 'PetEnvelope', 404 => 'ErrorMessage', 422 => 'ValidationError'], UpdatePetStatusRequest::class)]
+    #[BidirektRestProvider('PUT', '/api/pets/*/status', [200 => 'PetEnvelope', 404 => 'ErrorMessage', 422 => 'ValidationError'], UpdatePetStatusRequest::class)]
     public function updateStatus(UpdatePetStatusRequest $request, Pet $pet): PetResource
     {
         $pet->update(['status' => $request->enum('status', PetStatus::class)]);
@@ -70,7 +70,7 @@ class PetController extends Controller
         return new PetResource($pet->load('category'));
     }
 
-    #[BidirektProvider(method: 'DELETE', path: '/api/pets/*', responses: [Response::HTTP_NO_CONTENT => null, Response::HTTP_NOT_FOUND => 'ErrorMessage'])]
+    #[BidirektRestProvider(method: 'DELETE', path: '/api/pets/*', responses: [Response::HTTP_NO_CONTENT => null, Response::HTTP_NOT_FOUND => 'ErrorMessage'])]
     public function destroy(Pet $pet): Response
     {
         $pet->delete();

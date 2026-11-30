@@ -52,6 +52,7 @@ final class ProjectToContract
             array_push($tagHandlers->contract->schemas, ...$fileHandlers->contract->schemas);
             array_push($tagHandlers->errors, ...$fileHandlers->errors);
             array_push($attributeErrors, ...SdkAttributes::fileToMissingUseErrors($read));
+            array_push($attributeErrors, ...SdkAttributes::fileToRenamedErrors($read));
             array_push($attributeWarnings, ...SdkAttributes::fileToMisplacedWarnings($read));
         }
         if ($syntaxErrors !== []) {

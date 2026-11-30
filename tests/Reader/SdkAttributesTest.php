@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Bidirekt\PhpSdk\Tests\Reader;
 
-use Bidirekt\PhpSdk\BidirektConsumer;
+use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\BidirektProvider;
+use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
 use Bidirekt\PhpSdk\Model\Diagnostic;
 use Bidirekt\PhpSdk\Model\SourceLocation;
@@ -61,8 +61,8 @@ final class SdkAttributesTest extends TestCase
                     public string $name,
                 ) {}
 
-                #[PhpSdk\BidirektProvider(method: 'GET', path: '/pets', responses: [200 => ['Pet']])]
-                #[PhpSdk\bidirektconsumer(provider: 'pets', method: 'GET', path: '/pets', responses: [200 => ['Pet']])]
+                #[PhpSdk\BidirektRestProvider(method: 'GET', path: '/pets', responses: [200 => ['Pet']])]
+                #[PhpSdk\bidirektrestconsumer(provider: 'pets', method: 'GET', path: '/pets', responses: [200 => ['Pet']])]
                 public function list(): array {}
             }
             PHP);
@@ -72,7 +72,7 @@ final class SdkAttributesTest extends TestCase
         self::assertSame([['BidirektField', 13]], $this->namesAndLines($parsed, $finder->findFirstInstanceOf($parsed->statements, Property::class)));
         self::assertSame([['BidirektField', 17]], $this->namesAndLines($parsed, $finder->findFirstInstanceOf($parsed->statements, Param::class)));
         self::assertSame(
-            [['BidirektProvider', 21], ['BidirektConsumer', 22]],
+            [['BidirektRestProvider', 21], ['BidirektRestConsumer', 22]],
             $this->namesAndLines($parsed, $finder->findInstanceOf($parsed->statements, ClassMethod::class)[1]),
         );
         self::assertSame([], SdkAttributes::fileToMissingUseErrors($parsed));
@@ -140,11 +140,11 @@ final class SdkAttributesTest extends TestCase
         $parsed = $this->parse(<<<'PHP'
             <?php
 
-            $app->get('/health', #[BidirektProvider(method: 'GET', path: '/health', responses: [200 => null])] function () {});
+            $app->get('/health', #[BidirektRestProvider(method: 'GET', path: '/health', responses: [200 => null])] function () {});
             PHP);
 
         self::assertEquals([
-            new Diagnostic('#[BidirektProvider] resolves to "BidirektProvider", so it is not read: write use Bidirekt\\PhpSdk\\BidirektProvider', new SourceLocation($this->file, 3)),
+            new Diagnostic('#[BidirektRestProvider] resolves to "BidirektRestProvider", so it is not read: write use Bidirekt\\PhpSdk\\BidirektRestProvider', new SourceLocation($this->file, 3)),
         ], SdkAttributes::fileToMissingUseErrors($parsed));
     }
 
@@ -157,8 +157,8 @@ final class SdkAttributesTest extends TestCase
                 new BidirektField('pet_name', 'string', 'Item', 'Value', true, false, 'The name', ['card' => 'Card']),
                 ['pet_name', 'string', 'Item', 'Value', true, false, 'The name', ['card' => 'Card']],
             ],
-            [new BidirektProvider('GET', '/pets', [200 => 'Pet'], 'NewPet'), ['GET', '/pets', [200 => 'Pet'], 'NewPet']],
-            [new BidirektConsumer('pets', 'GET', '/pets', [200 => 'Pet'], 'NewPet'), ['pets', 'GET', '/pets', [200 => 'Pet'], 'NewPet']],
+            [new BidirektRestProvider('GET', '/pets', [200 => 'Pet'], 'NewPet'), ['GET', '/pets', [200 => 'Pet'], 'NewPet']],
+            [new BidirektRestConsumer('pets', 'GET', '/pets', [200 => 'Pet'], 'NewPet'), ['pets', 'GET', '/pets', [200 => 'Pet'], 'NewPet']],
         ];
 
         foreach ($attributes as [$attribute, $arguments]) {

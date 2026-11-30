@@ -14,7 +14,7 @@ final class Pet
 final class PetsController
 {
     /**
-     * @bidirekt provides GET /pets/*
+     * @bidirekt rest provides GET /pets/*
      * @bidirekt response 200 Pet
      * @bidirekt response 404
      */
@@ -25,7 +25,7 @@ final class PetsController
 }
 
 /**
- * @bidirekt consumes shelter_api GET /residents
+ * @bidirekt rest consumes shelter_api GET /residents
  * @bidirekt response 200 Pet[]
  */
 function residents(): array
@@ -34,7 +34,7 @@ function residents(): array
 }
 
 $app->post('/pets', /**
- * @bidirekt provides POST /pets
+ * @bidirekt rest provides POST /pets
  * @bidirekt request Pet
  * @bidirekt response 201 Pet
  */ function ($request, $response) {
@@ -42,13 +42,13 @@ $app->post('/pets', /**
 });
 
 /**
- * @bidirekt provides DELETE /pets/*
+ * @bidirekt rest provides DELETE /pets/*
  * @bidirekt response 204
  */
 Route::delete('/pets/{id}', fn ($id) => response()->noContent());
 
 /**
- * @bidirekt consumes shelter_api POST /adoptions
+ * @bidirekt rest consumes shelter_api POST /adoptions
  * @bidirekt request Pet
  * @bidirekt response 201
  */
@@ -56,12 +56,12 @@ $adopt = static function (Pet $pet): void {
 };
 
 $release = /**
- * @bidirekt consumes shelter_api DELETE /adoptions/*
+ * @bidirekt rest consumes shelter_api DELETE /adoptions/*
  * @bidirekt response 204
  */ static fn (int $id) => null;
 
 /**
- * @bidirekt consumes shelter_api POST /residents/batch
+ * @bidirekt rest consumes shelter_api POST /residents/batch
  * @bidirekt request Pet[]
  * @bidirekt response 204
  */
