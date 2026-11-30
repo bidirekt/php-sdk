@@ -13,7 +13,14 @@ copy=/sdk/tests/scenarios/$name
 results=$(mktemp -d)
 
 rm -rf "$copy"
-cp -R "$scenario" "$copy"
+# A scenario with a base.txt is the files that differ from the scenario it names, without that scenario's expectations.
+if [ -f "$scenario/base.txt" ]; then
+  cp -R "/scenarios/$(cat "$scenario/base.txt")" "$copy"
+  rm -f "$copy/expected.yaml" "$copy/expected-stderr.txt" "$copy/args.txt"
+  cp -R "$scenario/." "$copy"
+else
+  cp -R "$scenario" "$copy"
+fi
 rm -rf "$copy/vendor"
 cd "$copy"
 
