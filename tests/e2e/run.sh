@@ -46,6 +46,28 @@ publish() {
   compose run --rm -T -w "/work/$1" cli publish ${schemas:+contracts/ $schemas} --participant "$2" --version "$3" 2>&1 </dev/null
 }
 
+# Checks the participant $1 cannot be deployed to the environment $2 and the report carries the break $5,
+# naming the fixture $3 and the provider fixture $4 it is checked against.
+expect_break() {
+  if output=$(cli can-i-deploy "$1" --version 1 --environment "$2"); then
+    echo "FAIL $3 can be deployed against $4"
+    printf '%s\n' "$output" | sed 's/^/  /'
+    exit 1
+  fi
+  case $output in
+    *"$5"*)
+      echo "ok $3 cannot be deployed against $4"
+      ;;
+    *)
+      echo "FAIL $3 against $4: expected the break"
+      printf '%s\n' "$5" | sed 's/^/  /'
+      echo "got"
+      printf '%s\n' "$output" | sed 's/^/  /'
+      exit 1
+      ;;
+  esac
+}
+
 published=0
 rejected=0
 for expected in "$fixtures"/*/expected.yaml; do
@@ -87,12 +109,6 @@ echo "ok $compatible can be deployed against $provider"
 
 consumer=graphql-consumer-handlers-with-enum
 consumer_participant=e2e_$(printf '%s' "$consumer" | tr - _)
-if output=$(cli can-i-deploy "$consumer_participant" --version 1 --environment production); then
-  echo "FAIL $consumer can be deployed against $provider"
-  printf '%s\n' "$output" | sed 's/^/  /'
-  exit 1
-fi
-
 expected_break="$consumer_participant 1 cannot be deployed to production
 
 petstore_api (1, deployed):
@@ -102,27 +118,10 @@ petstore_api (1, deployed):
       · mutation adoptPet returns at \"\$.name\"
       · query pet returns at \"\$.name\"
       · query pets returns at \"\$[].name\""
-case $output in
-  *"$expected_break"*)
-    echo "ok $consumer cannot be deployed against $provider"
-    ;;
-  *)
-    echo "FAIL $consumer against $provider: expected the break"
-    printf '%s\n' "$expected_break" | sed 's/^/  /'
-    echo "got"
-    printf '%s\n' "$output" | sed 's/^/  /'
-    exit 1
-    ;;
-esac
+expect_break "$consumer_participant" production "$consumer" "$provider" "$expected_break"
 
 enum_consumer=graphql-returns-enum
 enum_participant=e2e_$(printf '%s' "$enum_consumer" | tr - _)
-if output=$(cli can-i-deploy "$enum_participant" --version 1 --environment production); then
-  echo "FAIL $enum_consumer can be deployed against $provider"
-  printf '%s\n' "$output" | sed 's/^/  /'
-  exit 1
-fi
-
 expected_enum_break="$enum_participant 1 cannot be deployed to production
 
 petstore_api (1, deployed):
@@ -130,18 +129,7 @@ petstore_api (1, deployed):
     → $enum_participant: read it as String
     → petstore_api: provide it as Status there
       · query status returns at \"\$\""
-case $output in
-  *"$expected_enum_break"*)
-    echo "ok $enum_consumer cannot be deployed against $provider"
-    ;;
-  *)
-    echo "FAIL $enum_consumer against $provider: expected the break"
-    printf '%s\n' "$expected_enum_break" | sed 's/^/  /'
-    echo "got"
-    printf '%s\n' "$output" | sed 's/^/  /'
-    exit 1
-    ;;
-esac
+expect_break "$enum_participant" production "$enum_consumer" "$provider" "$expected_enum_break"
 
 renamed_provider=graphql-graph-renamed-type
 if ! output=$(cli create-environment staging) ||
@@ -161,12 +149,6 @@ if ! output=$(cli can-i-deploy "$typename_participant" --version 1 --environment
 fi
 echo "ok $typename_consumer can be deployed against $provider"
 
-if output=$(cli can-i-deploy "$typename_participant" --version 1 --environment staging); then
-  echo "FAIL $typename_consumer can be deployed against $renamed_provider"
-  printf '%s\n' "$output" | sed 's/^/  /'
-  exit 1
-fi
-
 expected_typename_break="$typename_participant 1 cannot be deployed to staging
 
 petstore_api (2, deployed):
@@ -174,15 +156,4 @@ petstore_api (2, deployed):
     → $typename_participant: stop reading \"Pet\"
     → petstore_api: provide \"Pet\" there
       · query search returns at \"\$[].__typename\" (petstore_api: SearchResult.__typename)"
-case $output in
-  *"$expected_typename_break"*)
-    echo "ok $typename_consumer cannot be deployed against $renamed_provider"
-    ;;
-  *)
-    echo "FAIL $typename_consumer against $renamed_provider: expected the break"
-    printf '%s\n' "$expected_typename_break" | sed 's/^/  /'
-    echo "got"
-    printf '%s\n' "$output" | sed 's/^/  /'
-    exit 1
-    ;;
-esac
+expect_break "$typename_participant" staging "$typename_consumer" "$renamed_provider" "$expected_typename_break"
