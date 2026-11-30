@@ -1,0 +1,5 @@
+clients.php:26 a union in "returns" needs a name: write ['union' => [...], 'name' => '<name>']
+clients.php:33 a union in "returns" needs a name: write ['union' => [...], 'name' => '<name>']
+tagged.php:5 cannot read "union={Pet: Pet, Owner: Owner}" as returns: a union needs a name, write "union={Pet: Pet, Owner: Owner} as <name>"
+tagged.php:13 cannot read "union={Pet: Pet, Owner: Owner}[]" as returns: a union needs a name, write "union={Pet: Pet, Owner: Owner}[] as <name>"
+tagged.php:21 cannot read "union={Pet, Owner} as SearchResult" as returns: write "<type>", "<type>?", "<type>[]", "<type>[]?", "<type>?[]" or "<type>?[]?", each with an optional "as <name>", where <type> is a schema, a primitive, scalar:<name>, enum:<A>|<B> or union={<key>: <schema>, ...}

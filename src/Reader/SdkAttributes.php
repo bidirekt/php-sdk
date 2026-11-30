@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Bidirekt\PhpSdk\Reader;
 
 use Bidirekt\PhpSdk\BidirektField;
+use Bidirekt\PhpSdk\BidirektGraph;
+use Bidirekt\PhpSdk\BidirektGraphqlConsumer;
+use Bidirekt\PhpSdk\BidirektGraphqlField;
 use Bidirekt\PhpSdk\BidirektRestConsumer;
 use Bidirekt\PhpSdk\BidirektRestProvider;
 use Bidirekt\PhpSdk\BidirektSchema;
@@ -33,9 +36,12 @@ use ReflectionParameter;
  */
 final class SdkAttributes
 {
-    public const HANDLER_CLASSES = [BidirektRestProvider::class, BidirektRestConsumer::class];
+    public const HANDLER_CLASSES = [BidirektRestProvider::class, BidirektRestConsumer::class, BidirektGraphqlConsumer::class];
 
-    private const CLASSES = [BidirektSchema::class, BidirektField::class, ...self::HANDLER_CLASSES];
+    /** The attributes that declare a field: the core's, and each protocol's with its own options */
+    public const FIELD_CLASSES = [BidirektField::class, BidirektGraphqlField::class];
+
+    private const CLASSES = [BidirektSchema::class, ...self::FIELD_CLASSES, BidirektGraph::class, ...self::HANDLER_CLASSES];
 
     /** The SDK attributes that were renamed: their former fully-qualified name => the class they are now */
     private const RENAMED = [
@@ -187,6 +193,20 @@ final class SdkAttributes
     }
 
     /**
+     * Whether the element has a field attribute of the SDK written without its `use`.
+     */
+    public static function hasUnimportedFieldAttribute(Node $element): bool
+    {
+        foreach (self::FIELD_CLASSES as $class) {
+            if (self::hasUnimportedAttribute($element, $class)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The SDK class a name was written for, when PHP resolves it to the current namespace instead: a
      * short name without its `use`, or a qualified name without the leading `\`, like
      * `Bidirekt\PhpSdk\BidirektField` inside `namespace App`. Null for any other name.
@@ -269,8 +289,11 @@ final class SdkAttributes
         if ($name === 'BidirektSchema') {
             return $element instanceof ClassLike || $element instanceof FunctionLike;
         }
-        if ($name === 'BidirektField') {
+        if ($name === 'BidirektField' || $name === 'BidirektGraphqlField') {
             return $element instanceof Stmt\Property || $element instanceof Param;
+        }
+        if ($name === 'BidirektGraph') {
+            return $element instanceof Stmt\Class_;
         }
 
         return $element instanceof FunctionLike;
@@ -281,8 +304,11 @@ final class SdkAttributes
         if ($name === 'BidirektSchema') {
             return 'a class, an enum, a method or a function';
         }
-        if ($name === 'BidirektField') {
+        if ($name === 'BidirektField' || $name === 'BidirektGraphqlField') {
             return 'a property or a promoted constructor parameter';
+        }
+        if ($name === 'BidirektGraph') {
+            return 'a class';
         }
 
         return 'a method, a function or a closure';

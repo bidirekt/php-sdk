@@ -20,7 +20,7 @@ final class FieldToSchemaNode
     private PhpDocToWrittenType $docs;
 
     public function __construct(
-        private TypeToSchemaNode $types,
+        public TypeToSchemaNode $types,
         private DeclaredTypeToSchemaNode $declared,
     ) {
         $this->docs = new PhpDocToWrittenType();
@@ -28,24 +28,46 @@ final class FieldToSchemaNode
 
     /**
      * @param SourceLocation $location the field's, where every error about its type points
+     * @param SchemaNode|null $leaf the type a protocol's option puts in place of the field's own
      * @return SchemaNode|list<Diagnostic>
      */
-    public function fieldToSchemaNode(FieldSource $field, AttributeArguments $arguments, ClassScope $scope, SourceLocation $location): SchemaNode|array
+    public function fieldToSchemaNode(FieldSource $field, AttributeArguments $arguments, ClassScope $scope, SourceLocation $location, AnnotationForm $form, ?SchemaNode $leaf): SchemaNode|array
     {
-        $declared = $this->declared->argumentsToSchemaNode($arguments, $location);
+        $declared = $this->declared->argumentsToSchemaNode($arguments, $location, $form->fieldAnnotation);
         if (is_array($declared)) {
             return $declared;
         }
 
-        return $this->declaredToSchemaNode($field, $declared, $scope, $location, AnnotationForm::attribute());
+        return $this->declaredToSchemaNode($field, $declared, $scope, $location, $form, $leaf);
+    }
+
+    /**
+     * The node with the leaf at the bottom of its lists, or the leaf in its place.
+     */
+    public static function withLeaf(SchemaNode $node, ?SchemaNode $leaf): SchemaNode
+    {
+        if ($leaf === null) {
+            return $node;
+        }
+        if ($node instanceof ArrayNode) {
+            $node->items = self::withLeaf($node->items, $leaf);
+
+            return $node;
+        }
+        $shaped = clone $leaf;
+        $shaped->nullable = $node->nullable;
+        $shaped->optional = $node->optional;
+
+        return $shaped;
     }
 
     /**
      * @param SchemaNode|null $declared the type the annotation declares, null when it declares none
      * @param SourceLocation $location the field's, where every error about its type points
+     * @param SchemaNode|null $leaf the type a protocol's option puts in place of the field's own
      * @return SchemaNode|list<Diagnostic>
      */
-    public function declaredToSchemaNode(FieldSource $field, ?SchemaNode $declared, ClassScope $scope, SourceLocation $location, AnnotationForm $form): SchemaNode|array
+    public function declaredToSchemaNode(FieldSource $field, ?SchemaNode $declared, ClassScope $scope, SourceLocation $location, AnnotationForm $form, ?SchemaNode $leaf = null): SchemaNode|array
     {
         $doc = $this->fieldToDocType($field, $location);
         $native = null;
@@ -60,6 +82,7 @@ final class FieldToSchemaNode
             if ($flags === null && $doc instanceof WrittenType) {
                 $flags = $doc;
             }
+            $declared = self::withLeaf($declared, $leaf);
             $declared->nullable = $flags !== null && TypeToSchemaNode::isNullable($flags->node);
 
             return $declared;
@@ -79,13 +102,16 @@ final class FieldToSchemaNode
             if ($declared !== null) {
                 return $declared;
             }
+            if ($leaf !== null) {
+                return clone $leaf;
+            }
 
             return [new Diagnostic(
                 sprintf('cannot read the type of "%s": write its type or declare it with %s', $field->member, $form->declareType),
                 $location,
             )];
         }
-        $node = $this->types->writtenToSchemaNode(new TypeContext($written, $declared, $scope, $location, $form, $field->docblock));
+        $node = $this->types->writtenToSchemaNode(new TypeContext($written, $declared, $scope, $location, $form, $field->docblock, $leaf));
         if (is_array($node) || $arrayNative === null) {
             return $node;
         }

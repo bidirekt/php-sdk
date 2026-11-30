@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Bidirekt\PhpSdk\Tests\Writer;
 
 use Bidirekt\PhpSdk\Model\ArrayNode;
-use Bidirekt\PhpSdk\Model\Body;
-use Bidirekt\PhpSdk\Model\ConsumedResource;
 use Bidirekt\PhpSdk\Model\Contract;
 use Bidirekt\PhpSdk\Model\EnumNode;
 use Bidirekt\PhpSdk\Model\MapNode;
@@ -14,13 +12,21 @@ use Bidirekt\PhpSdk\Model\NamedSchema;
 use Bidirekt\PhpSdk\Model\ObjectNode;
 use Bidirekt\PhpSdk\Model\PrimitiveNode;
 use Bidirekt\PhpSdk\Model\Property;
-use Bidirekt\PhpSdk\Model\ProvidedResource;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\Graph;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlBlock;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlExtra;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\Operation;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\SchemaUse;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\Body;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\Response;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\RestBlock;
+use Bidirekt\PhpSdk\Model\Protocols\Rest\RestResource;
 use Bidirekt\PhpSdk\Model\RefNode;
-use Bidirekt\PhpSdk\Model\Response;
 use Bidirekt\PhpSdk\Model\SchemaNode;
 use Bidirekt\PhpSdk\Model\SourceLocation;
 use Bidirekt\PhpSdk\Model\UnionMember;
 use Bidirekt\PhpSdk\Model\UnionNode;
+use Bidirekt\PhpSdk\Protocols\Protocols;
 use Bidirekt\PhpSdk\Writer\ContractToYaml;
 use PHPUnit\Framework\TestCase;
 
@@ -246,43 +252,45 @@ final class ContractToYamlTest extends TestCase
 
     public function testWritesEveryNodeTypeAndFlagInTheFixedOrder(): void
     {
-        self::assertSame(self::FULL_YAML, ContractToYaml::contractToYaml(self::fullContract()));
+        self::assertSame(self::FULL_YAML, self::toYaml(self::fullContract()));
     }
 
     public function testWritesTheSameTextForTheSameModel(): void
     {
         self::assertSame(
-            ContractToYaml::contractToYaml(self::fullContract()),
-            ContractToYaml::contractToYaml(self::fullContract()),
+            self::toYaml(self::fullContract()),
+            self::toYaml(self::fullContract()),
         );
     }
 
     public function testWritesTheSameTextWhenResourcesAndSchemasArriveInAnotherOrder(): void
     {
         $contract = self::fullContract();
+        $provides = $contract->provides['rest'];
+        self::assertInstanceOf(RestBlock::class, $provides);
         $reversed = new Contract(
-            array_reverse(array_map(
-                static fn(ProvidedResource $resource): ProvidedResource => new ProvidedResource(
+            ['rest' => new RestBlock(array_reverse(array_map(
+                static fn(RestResource $resource): RestResource => new RestResource(
                     $resource->method,
                     $resource->path,
                     $resource->request,
                     array_reverse($resource->responses),
                     $resource->location,
                 ),
-                $contract->provides,
-            )),
-            array_reverse($contract->consumes),
+                $provides->resources,
+            )))],
+            array_reverse($contract->consumes, true),
             array_reverse($contract->schemas),
         );
 
-        self::assertSame(self::FULL_YAML, ContractToYaml::contractToYaml($reversed));
+        self::assertSame(self::FULL_YAML, self::toYaml($reversed));
     }
 
     public function testOmitsEmptySectionsAndTheRequestKeyWhenNoneWasDeclared(): void
     {
         $at = new SourceLocation('src/Pets.php', 1);
         $contract = new Contract([], [
-            new ConsumedResource('payments_api', 'GET', '/charges/*', null, [new Response(200, new Body(null, $at))], $at),
+            'payments_api' => ['rest' => new RestBlock([new RestResource('GET', '/charges/*', null, [new Response(200, new Body(null, $at))], $at)])],
         ]);
 
         self::assertSame(
@@ -296,19 +304,19 @@ final class ContractToYamlTest extends TestCase
                             200: ~
 
                 YAML,
-            ContractToYaml::contractToYaml($contract),
+            self::toYaml($contract),
         );
     }
 
     public function testWritesAnEmptyContractAsAnEmptyMap(): void
     {
-        self::assertSame(self::HEADER . "{}\n", ContractToYaml::contractToYaml(new Contract()));
+        self::assertSame(self::HEADER . "{}\n", self::toYaml(new Contract()));
     }
 
     public function testWritesEmptyCollectionsInFlowStyle(): void
     {
         $at = new SourceLocation('src/Pets.php', 1);
-        $contract = new Contract([new ProvidedResource('GET', '/pets', null, [], $at)], [], [
+        $contract = new Contract(['rest' => new RestBlock([new RestResource('GET', '/pets', null, [], $at)])], [], [
             new NamedSchema('Empty', new ObjectNode([]), $at),
             new NamedSchema('Nothing', new EnumNode([]), $at),
             new NamedSchema('Neither', new UnionNode([]), $at),
@@ -333,7 +341,7 @@ final class ContractToYamlTest extends TestCase
                     members: []
 
                 YAML,
-            ContractToYaml::contractToYaml($contract),
+            self::toYaml($contract),
         );
     }
 
@@ -355,7 +363,7 @@ final class ContractToYamlTest extends TestCase
                     members: ["true", "1", "null", "yes", "~", "say \"hi\""]
 
                 YAML,
-            ContractToYaml::contractToYaml($contract),
+            self::toYaml($contract),
         );
     }
 
@@ -383,14 +391,14 @@ final class ContractToYamlTest extends TestCase
                       ]
 
                 YAML,
-            ContractToYaml::contractToYaml($contract),
+            self::toYaml($contract),
         );
     }
 
     public function testWritesAnEmptyKeyAndAStatusZeroAsExplicitKeys(): void
     {
         $at = new SourceLocation('src/Pets.php', 1);
-        $contract = new Contract([new ProvidedResource('GET', '/pets', null, [new Response(0, new Body(null, $at))], $at)], [], [
+        $contract = new Contract(['rest' => new RestBlock([new RestResource('GET', '/pets', null, [new Response(0, new Body(null, $at))], $at)])], [], [
             new NamedSchema('Pet', new ObjectNode([new Property('', new PrimitiveNode('string'), $at)]), $at),
         ]);
 
@@ -411,7 +419,7 @@ final class ContractToYamlTest extends TestCase
                       : type: string
 
                 YAML,
-            ContractToYaml::contractToYaml($contract),
+            self::toYaml($contract),
         );
     }
 
@@ -423,7 +431,7 @@ final class ContractToYamlTest extends TestCase
 
         self::assertSame(
             self::HEADER . "schemas:\n  ? {$name}\n  : ref: Pet\n",
-            ContractToYaml::contractToYaml($contract),
+            self::toYaml($contract),
         );
     }
 
@@ -438,7 +446,69 @@ final class ContractToYamlTest extends TestCase
         }
         $contract = new Contract([], [], [new NamedSchema('Pet', new ObjectNode($properties), $at)]);
 
-        self::assertSame(self::HEADER . self::FREE_TEXT_YAML, ContractToYaml::contractToYaml($contract));
+        self::assertSame(self::HEADER . self::FREE_TEXT_YAML, self::toYaml($contract));
+    }
+
+    public function testWritesTheGraphqlBlocksWithTheirScalarsAndArguments(): void
+    {
+        $at = new SourceLocation('src/Client.php', 1);
+        $bornAt = new PrimitiveNode('string');
+        $bornAt->extra = new GraphqlExtra('DateTime');
+        $reviews = new ArrayNode(new RefNode('Review'));
+        $reviews->extra = new GraphqlExtra(null, 'ReviewsArgs');
+        $contract = new Contract(
+            ['graphql' => new GraphqlBlock([], new Graph('petstore_graph', $at))],
+            ['petstore_api' => ['graphql' => new GraphqlBlock([
+                new Operation('mutation', 'adoptPet', new SchemaUse('AdoptArgs', $at), new SchemaUse('Pet', $at), $at),
+                new Operation('query', 'pets', null, new SchemaUse('PetList', $at), $at),
+                new Operation('query', 'pet', new SchemaUse('PetArgs', $at), new SchemaUse('Pet', $at), $at),
+            ])]],
+            [new NamedSchema('Pet', new ObjectNode([
+                new Property('bornAt', self::flagged($bornAt, false, true), $at),
+                new Property('reviews', $reviews, $at),
+            ]), $at)],
+        );
+
+        self::assertSame(
+            self::HEADER . <<<'YAML'
+                provides:
+                  graphql:
+                    graph: petstore_graph
+                consumes:
+                  petstore_api:
+                    graphql:
+                      query:
+                        pet:
+                          arguments: PetArgs
+                          returns: Pet
+                        pets:
+                          returns: PetList
+                      mutation:
+                        adoptPet:
+                          arguments: AdoptArgs
+                          returns: Pet
+                schemas:
+                  Pet:
+                    type: object
+                    properties:
+                      bornAt:
+                        type: scalar
+                        name: DateTime
+                        nullable: true
+                      reviews:
+                        type: array
+                        items:
+                          ref: Review
+                        arguments: ReviewsArgs
+
+                YAML,
+            self::toYaml($contract),
+        );
+    }
+
+    private static function toYaml(Contract $contract): string
+    {
+        return ContractToYaml::contractToYaml($contract, Protocols::all());
     }
 
     private static function fullContract(): Contract
@@ -446,34 +516,33 @@ final class ContractToYamlTest extends TestCase
         $at = new SourceLocation('src/Pets.php', 1);
 
         return new Contract(
-            [
-                new ProvidedResource(
+            ['rest' => new RestBlock([
+                new RestResource(
                     'POST',
                     '/pets',
                     new Body('NewPet', $at),
                     [new Response(400, new Body(null, $at)), new Response(201, new Body('Pet', $at))],
                     $at,
                 ),
-                new ProvidedResource(
+                new RestResource(
                     'GET',
                     '/pets/*',
                     null,
                     [new Response(404, new Body(null, $at)), new Response(200, new Body('Pet', $at))],
                     $at,
                 ),
-                new ProvidedResource('GET', '/pets', null, [new Response(200, new Body('PetList', $at))], $at),
-                new ProvidedResource('DELETE', '/pets/*', new Body(null, $at), [new Response(204, new Body(null, $at))], $at),
-            ],
+                new RestResource('GET', '/pets', null, [new Response(200, new Body('PetList', $at))], $at),
+                new RestResource('DELETE', '/pets/*', new Body(null, $at), [new Response(204, new Body(null, $at))], $at),
+            ])],
             [
-                new ConsumedResource(
-                    'payments_api',
+                'payments_api' => ['rest' => new RestBlock([new RestResource(
                     'POST',
                     '/charges',
                     new Body('NewCharge', $at),
                     [new Response(201, new Body('Charge', $at))],
                     $at,
-                ),
-                new ConsumedResource('auth_api', 'GET', '/me', null, [new Response(200, new Body(null, $at))], $at),
+                )])],
+                'auth_api' => ['rest' => new RestBlock([new RestResource('GET', '/me', null, [new Response(200, new Body(null, $at))], $at)])],
             ],
             [
                 new NamedSchema('PetList', new ArrayNode(new RefNode('Pet')), $at),

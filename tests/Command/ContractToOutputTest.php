@@ -12,6 +12,7 @@ use Bidirekt\PhpSdk\Model\ObjectNode;
 use Bidirekt\PhpSdk\Model\PrimitiveNode;
 use Bidirekt\PhpSdk\Model\Property;
 use Bidirekt\PhpSdk\Model\SourceLocation;
+use Bidirekt\PhpSdk\Protocols\Protocols;
 use PHPUnit\Framework\TestCase;
 
 final class ContractToOutputTest extends TestCase
@@ -101,7 +102,7 @@ final class ContractToOutputTest extends TestCase
             new SourceLocation($this->root . '/src/Pet.php', 5),
         )]);
 
-        return ContractToOutput::contractToOutput($contract, $this->root . '/' . $output, $check, $this->root, $diagnostics);
+        return ContractToOutput::contractToOutput($contract, Protocols::all(), $this->root . '/' . $output, $check, $this->root, $diagnostics);
     }
 
     private static function removeDirectory(string $directory): void

@@ -9,4 +9,5 @@ abstract class SchemaNode
     public bool $optional = false;
     public bool $nullable = false;
     public ?string $description = null;
+    public ?NodeExtra $extra = null;
 }

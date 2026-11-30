@@ -1,0 +1,1 @@
+clients.php:10 cannot read an array as returns: write a class with #[BidirektSchema], a schema name, a primitive such as 'boolean', ['type' => '<primitive>', 'name' => '<name>'], [Pet::class], ['list' => Pet::class], ['nullable' => Pet::class], ['scalar' => '<name>'], ['enum' => [...], 'name' => '<name>'] or ['union' => [...], 'name' => '<name>']

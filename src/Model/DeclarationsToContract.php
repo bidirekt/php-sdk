@@ -4,14 +4,29 @@ declare(strict_types=1);
 
 namespace Bidirekt\PhpSdk\Model;
 
+use Bidirekt\PhpSdk\Protocols\Protocol;
+
 final class DeclarationsToContract
 {
-    public static function declarationsToContract(Contract $declarations): ContractResult
+    /**
+     * @param list<Protocol> $protocols
+     */
+    public static function declarationsToContract(Declarations $declarations, array $protocols): ContractResult
     {
         [$schemas, $schemaErrors] = self::declarationsToSchemas($declarations->schemas);
-        $provides = ResourcesToMerged::providedToMerged($declarations->provides);
-        $consumes = ResourcesToMerged::consumedToMerged($declarations->consumes);
-        $contract = new Contract($provides->resources, $consumes->resources, $schemas);
+        $contract = new Contract([], [], $schemas);
+        $mergeErrors = [];
+        foreach ($protocols as $protocol) {
+            foreach (self::blocksToSides($declarations->blocks[$protocol->name()] ?? []) as [$provider, $sideBlocks]) {
+                $merged = $protocol->merge($sideBlocks);
+                array_push($mergeErrors, ...$merged->errors);
+                if ($provider === null) {
+                    $contract->provides[$protocol->name()] = $merged->block;
+                } else {
+                    $contract->consumes[$provider][$protocol->name()] = $merged->block;
+                }
+            }
+        }
         $declared = [];
         foreach ($declarations->schemas as $schema) {
             $declared[$schema->name] = true;
@@ -24,10 +39,37 @@ final class DeclarationsToContract
         return new ContractResult($contract, [
             ...$schemaErrors,
             ...$duplicateFields,
-            ...$provides->errors,
-            ...$consumes->errors,
-            ...self::contractToMissingReferences($contract, $declared),
+            ...$mergeErrors,
+            ...self::contractToMissingReferences($contract, $protocols, $declared),
         ]);
+    }
+
+    /**
+     * The blocks grouped by side, the provides side first, then each provider in the order it is first consumed.
+     *
+     * @param list<SideBlock> $blocks
+     * @return list<array{string|null, non-empty-list<SideBlock>}>
+     */
+    private static function blocksToSides(array $blocks): array
+    {
+        $provided = [];
+        $consumed = [];
+        foreach ($blocks as $block) {
+            if ($block->provider === null) {
+                $provided[] = $block;
+            } else {
+                $consumed[$block->provider][] = $block;
+            }
+        }
+        $sides = [];
+        if ($provided !== []) {
+            $sides[] = [null, $provided];
+        }
+        foreach ($consumed as $provider => $own) {
+            $sides[] = [(string) $provider, $own];
+        }
+
+        return $sides;
     }
 
     /**
@@ -45,7 +87,7 @@ final class DeclarationsToContract
         $errors = [];
         foreach ($groups as $group) {
             $first = $group[0];
-            if (self::isEveryNodeSameList($group, $first->node)) {
+            if (self::isEverySameSchema($group, $first)) {
                 $schemas[] = $first;
                 continue;
             }
@@ -91,10 +133,10 @@ final class DeclarationsToContract
     /**
      * @param list<NamedSchema> $group
      */
-    private static function isEveryNodeSameList(array $group, SchemaNode $first): bool
+    private static function isEverySameSchema(array $group, NamedSchema $first): bool
     {
         foreach ($group as $declaration) {
-            if (!self::isSameList($declaration->node, $first)) {
+            if (!self::isSameList($declaration->node, $first->node) && !self::isSameDerived($declaration, $first)) {
                 return false;
             }
         }
@@ -109,6 +151,28 @@ final class DeclarationsToContract
         }
 
         return $node instanceof ArrayNode && var_export($node, true) === var_export($first, true);
+    }
+
+    /**
+     * Two schemas a handler derives are one when they declare the same, their enum or union members in any order.
+     */
+    private static function isSameDerived(NamedSchema $schema, NamedSchema $first): bool
+    {
+        return $schema->derived && $first->derived
+            && var_export(self::withSortedMembers($schema->node), true) === var_export(self::withSortedMembers($first->node), true);
+    }
+
+    private static function withSortedMembers(SchemaNode $node): SchemaNode
+    {
+        $sorted = clone $node;
+        if ($sorted instanceof EnumNode) {
+            sort($sorted->members, SORT_STRING);
+        }
+        if ($sorted instanceof UnionNode) {
+            usort($sorted->members, static fn(UnionMember $a, UnionMember $b): int => strcmp($a->key, $b->key));
+        }
+
+        return $sorted;
     }
 
     /**
@@ -128,71 +192,67 @@ final class DeclarationsToContract
     }
 
     /**
+     * @param list<Protocol> $protocols
      * @param array<string, true> $declared
      * @return list<Diagnostic>
      */
-    private static function contractToMissingReferences(Contract $contract, array $declared): array
+    private static function contractToMissingReferences(Contract $contract, array $protocols, array $declared): array
     {
         $references = [];
-        foreach ([...$contract->provides, ...$contract->consumes] as $resource) {
-            $bodies = array_map(static fn(Response $response): Body => $response->body, $resource->responses);
-            if ($resource->request !== null) {
-                array_unshift($bodies, $resource->request);
-            }
-            foreach ($bodies as $body) {
-                if ($body->schema !== null) {
-                    $references[] = [$body->schema, $body->location];
+        foreach ([$contract->provides, ...array_values($contract->consumes)] as $blocks) {
+            foreach ($protocols as $protocol) {
+                if (isset($blocks[$protocol->name()])) {
+                    array_push($references, ...$protocol->references($blocks[$protocol->name()]));
                 }
             }
         }
         foreach ($contract->schemas as $schema) {
-            $references = [...$references, ...self::nodeToReferences($schema->node, $schema->location)];
+            array_push($references, ...self::nodeToReferences($schema->node, $schema->location, $schema->protocol));
+        }
+        $byName = [];
+        foreach ($protocols as $protocol) {
+            $byName[$protocol->name()] = $protocol;
         }
         $errors = [];
-        foreach ($references as [$schema, $location]) {
-            if (isset($declared[$schema])) {
+        foreach ($references as $reference) {
+            if (isset($declared[$reference->schema])) {
                 continue;
             }
-            $errors[] = new Diagnostic(
-                sprintf('schema "%s" is not declared: reference a schema by its name in the contract', $schema),
-                $location,
-            );
+            $protocol = $byName[$reference->protocol ?? ''] ?? null;
+            $message = $protocol?->missingSchemaToMessage($reference->schema)
+                ?? sprintf('schema "%s" is not declared: reference a schema by its name in the contract', $reference->schema);
+            $errors[] = new Diagnostic($message, $reference->location);
         }
 
         return $errors;
     }
 
     /**
-     * @return list<array{string, SourceLocation}>
+     * @param string|null $protocol the protocol whose names the node's references are checked with
+     * @return list<Reference>
      */
-    private static function nodeToReferences(SchemaNode $node, SourceLocation $location): array
+    private static function nodeToReferences(SchemaNode $node, SourceLocation $location, ?string $protocol): array
     {
+        $references = [];
+        foreach ($node->extra?->references() ?? [] as $schema) {
+            $references[] = new Reference($schema, $location, $protocol);
+        }
         if ($node instanceof RefNode) {
-            return [[$node->schema, $location]];
-        }
-        if ($node instanceof ObjectNode) {
-            $references = [];
+            $references[] = new Reference($node->schema, $location, $protocol);
+        } elseif ($node instanceof ObjectNode) {
             foreach ($node->properties as $property) {
-                $references = [...$references, ...self::nodeToReferences($property->node, $property->location)];
+                array_push($references, ...self::nodeToReferences($property->node, $property->location, $property->protocol));
             }
-
-            return $references;
-        }
-        if ($node instanceof ArrayNode) {
-            return self::nodeToReferences($node->items, $location);
-        }
-        if ($node instanceof MapNode) {
-            return self::nodeToReferences($node->values, $location);
-        }
-        if ($node instanceof UnionNode) {
-            $references = [];
+        } elseif ($node instanceof ArrayNode) {
+            array_push($references, ...self::nodeToReferences($node->items, $location, $protocol));
+        } elseif ($node instanceof MapNode) {
+            array_push($references, ...self::nodeToReferences($node->values, $location, $protocol));
+        } elseif ($node instanceof UnionNode) {
             foreach ($node->members as $member) {
-                $references = [...$references, ...self::nodeToReferences($member->node, $location)];
+                array_push($references, ...self::nodeToReferences($member->node, $location, $protocol));
             }
-
-            return $references;
         }
 
-        return [];
+        return $references;
     }
 }

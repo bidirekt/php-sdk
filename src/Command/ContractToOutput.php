@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bidirekt\PhpSdk\Command;
 
 use Bidirekt\PhpSdk\Model\Contract;
+use Bidirekt\PhpSdk\Protocols\Protocol;
 use Bidirekt\PhpSdk\Writer\ContractToYaml;
 
 final class ContractToOutput
@@ -12,11 +13,12 @@ final class ContractToOutput
     /**
      * Writes the contract's YAML to the output, or with `$check` compares it with the file there without writing.
      *
+     * @param list<Protocol> $protocols
      * @param string $diagnostics the text that comes before any message of its own
      */
-    public static function contractToOutput(Contract $contract, string $output, bool $check, string $cwd, string $diagnostics): CommandResult
+    public static function contractToOutput(Contract $contract, array $protocols, string $output, bool $check, string $cwd, string $diagnostics): CommandResult
     {
-        $yaml = ContractToYaml::contractToYaml($contract);
+        $yaml = ContractToYaml::contractToYaml($contract, $protocols);
         $shownOutput = PathToShown::pathToShown($output, $cwd);
         if ($check) {
             return self::check($output, $shownOutput, $yaml, $diagnostics);

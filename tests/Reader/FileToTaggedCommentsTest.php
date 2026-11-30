@@ -94,8 +94,8 @@ final class FileToTaggedCommentsTest extends TestCase
 
         self::assertSame(
             [
-                [3, '"@bidirekt" needs a keyword: use rest, request, response, schema or field'],
-                [4, 'unknown tag "@bidirekt handles": use rest, request, response, schema or field'],
+                [3, '"@bidirekt" needs a keyword: use rest, request, response, graphql, arguments, returns, graph, schema or field'],
+                [4, 'unknown tag "@bidirekt handles": use rest, request, response, graphql, arguments, returns, graph, schema or field'],
             ],
             array_map(static fn(Diagnostic $error): array => [$error->location->line ?? 0, $error->message], $read->errors),
         );
@@ -103,6 +103,15 @@ final class FileToTaggedCommentsTest extends TestCase
             'cannot read "@bidirekt rest provides GET "/pets"": remove the quotes, only description="<text>" takes them',
             $read->comments[0]->tags[0]->error?->message,
         );
+    }
+
+    public function testReadsAProtocolFieldTagAsAFieldOfThatProtocol(): void
+    {
+        $read = $this->read("<?php\nclass Pet\n{\n    /** @bidirekt graphql field scalar=DateTime */\n    public string \$bornAt;\n}\n");
+
+        $tag = $read->comments[0]->tags[0];
+        self::assertSame(['field', 'graphql', null, ['scalar=DateTime']], [$tag->keyword, $tag->vocabulary, $tag->protocol, $tag->arguments]);
+        self::assertSame('@bidirekt graphql field scalar=DateTime', $tag->tagToText());
     }
 
     public function testErrorsOnAFormerKeywordWithItsNewName(): void

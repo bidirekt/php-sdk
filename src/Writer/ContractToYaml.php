@@ -5,19 +5,17 @@ declare(strict_types=1);
 namespace Bidirekt\PhpSdk\Writer;
 
 use Bidirekt\PhpSdk\Model\ArrayNode;
-use Bidirekt\PhpSdk\Model\Body;
-use Bidirekt\PhpSdk\Model\ConsumedResource;
 use Bidirekt\PhpSdk\Model\Contract;
 use Bidirekt\PhpSdk\Model\EnumNode;
 use Bidirekt\PhpSdk\Model\MapNode;
 use Bidirekt\PhpSdk\Model\NamedSchema;
 use Bidirekt\PhpSdk\Model\ObjectNode;
 use Bidirekt\PhpSdk\Model\PrimitiveNode;
-use Bidirekt\PhpSdk\Model\ProvidedResource;
+use Bidirekt\PhpSdk\Model\ProtocolBlock;
 use Bidirekt\PhpSdk\Model\RefNode;
-use Bidirekt\PhpSdk\Model\Response;
 use Bidirekt\PhpSdk\Model\SchemaNode;
 use Bidirekt\PhpSdk\Model\UnionNode;
+use Bidirekt\PhpSdk\Protocols\Protocol;
 
 /**
  * @phpstan-import-type Value from YamlMap
@@ -31,18 +29,44 @@ final class ContractToYaml
     /** @var array<string, string> written scalar => its YAML text: the same keys and values repeat across the contract */
     private array $scalars = [];
 
-    private function __construct() {}
+    /**
+     * @param list<Protocol> $protocols
+     */
+    private function __construct(
+        private array $protocols,
+    ) {
+        usort($this->protocols, static fn(Protocol $a, Protocol $b): int => strcmp($a->name(), $b->name()));
+    }
 
-    public static function contractToYaml(Contract $contract): string
+    /**
+     * @param list<Protocol> $protocols the protocols the contract's blocks are written by
+     */
+    public static function contractToYaml(Contract $contract, array $protocols): string
     {
-        return (new self())->rootToYaml($contract);
+        return (new self($protocols))->rootToYaml($contract);
+    }
+
+    /**
+     * @template T
+     * @param array<array-key, T> $groups
+     * @return list<array{string, T}>
+     */
+    public static function sortedByKey(array $groups): array
+    {
+        $sorted = [];
+        foreach ($groups as $key => $group) {
+            $sorted[] = [(string) $key, $group];
+        }
+        usort($sorted, static fn(array $a, array $b): int => strcmp($a[0], $b[0]));
+
+        return $sorted;
     }
 
     private function rootToYaml(Contract $contract): string
     {
         $root = new YamlMap();
         if (count($contract->provides) > 0) {
-            $root->add('provides', $this->providedToYaml($contract->provides));
+            $root->add('provides', $this->blocksToYaml($contract->provides));
         }
         if (count($contract->consumes) > 0) {
             $root->add('consumes', $this->consumedToYaml($contract->consumes));
@@ -55,79 +79,31 @@ final class ContractToYaml
     }
 
     /**
-     * @param list<ProvidedResource>|list<ConsumedResource> $resources
+     * @param array<string, array<string, ProtocolBlock>> $consumes
      */
-    private function providedToYaml(array $resources): YamlMap
+    private function consumedToYaml(array $consumes): YamlMap
     {
-        $rest = new YamlMap();
-        $rest->add('rest', $this->resourcesToYaml($resources));
-
-        return $rest;
-    }
-
-    /**
-     * @param list<ConsumedResource> $resources
-     */
-    private function consumedToYaml(array $resources): YamlMap
-    {
-        $byProvider = [];
-        foreach ($resources as $resource) {
-            $byProvider[$resource->provider][] = $resource;
-        }
         $providers = new YamlMap();
-        foreach ($this->sortedByKey($byProvider) as [$name, $own]) {
-            $providers->add($name, $this->providedToYaml($own));
+        foreach (self::sortedByKey($consumes) as [$name, $blocks]) {
+            $providers->add($name, $this->blocksToYaml($blocks));
         }
 
         return $providers;
     }
 
     /**
-     * @param list<ProvidedResource>|list<ConsumedResource> $resources
+     * @param array<string, ProtocolBlock> $blocks protocol => block
      */
-    private function resourcesToYaml(array $resources): YamlMap
+    private function blocksToYaml(array $blocks): YamlMap
     {
-        $byPath = [];
-        foreach ($resources as $resource) {
-            $byPath[$resource->path][] = $resource;
-        }
-        $endpoints = new YamlMap();
-        foreach ($this->sortedByKey($byPath) as [$path, $own]) {
-            $byMethod = array_map(
-                static fn(ProvidedResource|ConsumedResource $resource): array => [strtolower($resource->method), $resource],
-                $own,
-            );
-            usort($byMethod, static fn(array $a, array $b): int => strcmp($a[0], $b[0]));
-            $methods = new YamlMap();
-            foreach ($byMethod as [$method, $resource]) {
-                $methods->add($method, $this->resourceToYaml($resource));
+        $byProtocol = new YamlMap();
+        foreach ($this->protocols as $protocol) {
+            if (isset($blocks[$protocol->name()])) {
+                $byProtocol->add($protocol->name(), $protocol->toYaml($blocks[$protocol->name()]));
             }
-            $endpoints->add($path, $methods);
         }
 
-        return $endpoints;
-    }
-
-    private function resourceToYaml(ProvidedResource|ConsumedResource $resource): YamlMap
-    {
-        $interaction = new YamlMap();
-        if ($resource->request !== null) {
-            $interaction->add('request', $this->bodyToYaml($resource->request));
-        }
-        $byStatus = $resource->responses;
-        usort($byStatus, static fn(Response $a, Response $b): int => $a->status <=> $b->status);
-        $responses = new YamlMap();
-        foreach ($byStatus as $response) {
-            $responses->add($response->status, $this->bodyToYaml($response->body));
-        }
-        $interaction->add('responses', $responses);
-
-        return $interaction;
-    }
-
-    private function bodyToYaml(Body $body): ?string
-    {
-        return $body->schema;
+        return $byProtocol;
     }
 
     /**
@@ -175,6 +151,11 @@ final class ContractToYaml
         } elseif ($node instanceof PrimitiveNode) {
             $fields->add('type', $node->type);
         }
+        if ($node->extra !== null) {
+            foreach ($this->protocols as $protocol) {
+                $protocol->extraToYaml($node->extra, $fields);
+            }
+        }
         if ($node->optional) {
             $fields->add('optional', true);
         }
@@ -186,22 +167,6 @@ final class ContractToYaml
         }
 
         return $fields;
-    }
-
-    /**
-     * @template T
-     * @param array<array-key, non-empty-list<T>> $groups
-     * @return list<array{string, non-empty-list<T>}>
-     */
-    private function sortedByKey(array $groups): array
-    {
-        $sorted = [];
-        foreach ($groups as $key => $group) {
-            $sorted[] = [(string) $key, $group];
-        }
-        usort($sorted, static fn(array $a, array $b): int => strcmp($a[0], $b[0]));
-
-        return $sorted;
     }
 
     /**

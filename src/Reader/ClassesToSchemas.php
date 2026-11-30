@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Bidirekt\PhpSdk\Reader;
 
-use Bidirekt\PhpSdk\BidirektField;
-use Bidirekt\PhpSdk\Model\Contract;
+use Bidirekt\PhpSdk\BidirektGraphqlField;
+use Bidirekt\PhpSdk\Model\Declarations;
 use Bidirekt\PhpSdk\Model\Diagnostic;
 use Bidirekt\PhpSdk\Model\NamedSchema;
 use Bidirekt\PhpSdk\Model\ObjectNode;
 use Bidirekt\PhpSdk\Model\Property;
+use Bidirekt\PhpSdk\Protocols\GraphqlProtocol;
+use Bidirekt\PhpSdk\Reader\Protocols\Graphql\FieldArgumentsToExtra;
 
 /**
  * Reads the classes and enums with `#[BidirektSchema]` into named schemas, their fields being the
@@ -69,7 +71,7 @@ final class ClassesToSchemas
         }
 
         return new ReadResult(
-            new Contract([], [], $schemas),
+            new Declarations([], $schemas),
             $reader->errors,
             $reader->warnings,
         );
@@ -357,11 +359,11 @@ final class ClassesToSchemas
     private function addStaticWarning(array $attributes, ?CommentTag $tag): void
     {
         if ($tag !== null) {
-            $this->addWarning(new Diagnostic('"@bidirekt field" is above a static property, so it is not read: put it above a property', $tag->location));
+            $this->addWarning(new Diagnostic(sprintf('"%s" is above a static property, so it is not read: put it above a property', $tag->keywordToTag()), $tag->location));
 
             return;
         }
-        $this->addWarning(new Diagnostic('#[BidirektField] is on a static property, so it is not read: put it on a property', $attributes[0]->location));
+        $this->addWarning(new Diagnostic(sprintf('#[%s] is on a static property, so it is not read: put it on a property', $attributes[0]->name), $attributes[0]->location));
     }
 
     private function memberToProperty(AnnotatedMember $annotated): ?Property
@@ -384,20 +386,28 @@ final class ClassesToSchemas
     private function memberToNewProperty(MemberSummary $member, array $attributes, ?CommentTag $tag, ClassScope $scope): ?Property
     {
         if ($tag !== null && $attributes !== []) {
-            $this->addErrors([new Diagnostic('#[BidirektField] and "@bidirekt field" are both on this property: keep one', $attributes[0]->location)]);
+            $this->addErrors([new Diagnostic(sprintf('#[%s] and "%s" are both on this property: keep one', $attributes[0]->name, $tag->keywordToTag()), $attributes[0]->location)]);
 
             return null;
         }
         if ($tag !== null) {
             return $this->tagToProperty($member, $tag, $scope);
         }
+        $other = self::otherFieldAttribute($attributes);
+        if ($other !== null) {
+            $message = sprintf('#[%s] and #[%s] are both on this property: keep one', $attributes[0]->name, $other->name);
+            $this->addErrors([new Diagnostic($message, $attributes[0]->location), new Diagnostic($message, $other->location)]);
+
+            return null;
+        }
         if (count($attributes) > 1) {
-            $this->addErrors([new Diagnostic(sprintf('#[BidirektField] is written more than once on "%s": keep one', $member->name), $attributes[1]->location)]);
+            $this->addErrors([new Diagnostic(sprintf('#[%s] is written more than once on "%s": keep one', $attributes[0]->name, $member->name), $attributes[1]->location)]);
 
             return null;
         }
         $attribute = $attributes[0];
-        $arguments = $this->evaluator->withScope($scope)->argumentsToNamed($attribute->arguments, SdkAttributes::classToParameters(BidirektField::class), '#[BidirektField]', $attribute->location);
+        $what = sprintf('#[%s]', $attribute->name);
+        $arguments = $this->evaluator->withScope($scope)->argumentsToNamed($attribute->arguments, SdkAttributes::classToParameters($attribute->class), $what, $attribute->location);
         if (is_array($arguments)) {
             $this->addErrors($arguments);
 
@@ -409,7 +419,17 @@ final class ClassesToSchemas
 
             return null;
         }
-        $node = $this->types->fieldToSchemaNode($member->source, $arguments, $scope, $member->location);
+        if ($attribute->class === BidirektGraphqlField::class) {
+            $extra = FieldArgumentsToExtra::argumentsToExtra($arguments, $this->types->types);
+            if (is_array($extra)) {
+                $this->addErrors($extra);
+
+                return null;
+            }
+            $options->protocol = GraphqlProtocol::NAME;
+            $options->extra = $extra;
+        }
+        $node = $this->types->fieldToSchemaNode($member->source, $arguments, $scope, $member->location, AnnotationForm::attribute($attribute->name), $options->leaf());
         if (is_array($node)) {
             $this->addErrors($node);
 
@@ -427,7 +447,7 @@ final class ClassesToSchemas
 
             return null;
         }
-        $node = $this->types->declaredToSchemaNode($member->source, $options->declared, $scope, $member->location, AnnotationForm::tag());
+        $node = $this->types->declaredToSchemaNode($member->source, $options->declared, $scope, $member->location, AnnotationForm::tag($tag->keywordToText()), $options->leaf());
         if (is_array($node)) {
             $this->addErrors($node);
 
@@ -435,6 +455,20 @@ final class ClassesToSchemas
         }
 
         return $options->nodeToProperty($member->name, $node, $member->location);
+    }
+
+    /**
+     * @param list<SdkAttribute> $attributes the field attributes of one property
+     */
+    private static function otherFieldAttribute(array $attributes): ?SdkAttribute
+    {
+        foreach ($attributes as $attribute) {
+            if ($attribute->class !== $attributes[0]->class) {
+                return $attribute;
+            }
+        }
+
+        return null;
     }
 
     private function fileToFieldWarnings(FileSummary $file): void
@@ -445,12 +479,12 @@ final class ClassesToSchemas
             if ($attributes === [] && $tag === null) {
                 continue;
             }
-            $form = AnnotationForm::attribute();
+            $form = AnnotationForm::attribute($attributes[0]->name ?? 'BidirektField');
             $placed = 'on';
             $location = $attributes[0]->location ?? null;
             $fix = 'add #[BidirektSchema] to the class';
             if ($tag !== null) {
-                $form = AnnotationForm::tag();
+                $form = AnnotationForm::tag($tag->keywordToText());
                 $placed = 'above';
                 $location = $tag->location;
                 $fix = $form->addSchema;
@@ -489,13 +523,13 @@ final class ClassesToSchemas
 
     /**
      * @param list<SdkAttribute> $attributes
-     * @return list<SdkAttribute> the #[BidirektField] among them
+     * @return list<SdkAttribute> the field attributes among them
      */
     private static function fieldAttributes(array $attributes): array
     {
         return array_values(array_filter(
             $attributes,
-            static fn(SdkAttribute $attribute): bool => $attribute->name === 'BidirektField',
+            static fn(SdkAttribute $attribute): bool => in_array($attribute->class, SdkAttributes::FIELD_CLASSES, true),
         ));
     }
 
