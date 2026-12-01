@@ -48,21 +48,16 @@ schemas:
     type: enum
     members: ["available", "pending", "sold"]
 petstore-api$ bidirekt create-participant petstore_api
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 petstore_api participant created
 petstore-api$ bidirekt validate contracts/generated.yaml --participant petstore_api --environment production
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 petstore_api local contract can be deployed to production
 nothing deployed in production to compare with
 petstore-api$ bidirekt publish contracts/generated.yaml --participant petstore_api --version 1
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 petstore_api contract publish successful
 petstore-api$ bidirekt can-i-deploy petstore_api --version 1 --environment production
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 petstore_api 1 can be deployed to production
 nothing deployed in production to compare with
 petstore-api$ bidirekt record-deployment petstore_api --version 1 --environment production
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 petstore_api deployment recorded to production
 storefront$ vendor/bin/php-sdk generate
 storefront$ cat contracts/generated.yaml
@@ -94,21 +89,16 @@ schemas:
     items:
       ref: Pet
 storefront$ bidirekt create-participant storefront
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 storefront participant created
 storefront$ bidirekt validate contracts/generated.yaml --participant storefront --environment production
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 storefront local contract can be deployed to production
 compared with: petstore_api
 storefront$ bidirekt publish contracts/generated.yaml --participant storefront --version 1
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 storefront contract publish successful
 storefront$ bidirekt can-i-deploy storefront --version 1 --environment production
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 storefront 1 can be deployed to production
 compared with: petstore_api
 storefront$ bidirekt record-deployment storefront --version 1 --environment production
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 storefront deployment recorded to production
 petstore-api$ patch -p1 < ../rename-pet-name.patch
 patching file src/Pet.php
@@ -117,7 +107,6 @@ petstore-api$ vendor/bin/php-sdk generate --check
 [1]
 petstore-api$ vendor/bin/php-sdk generate
 petstore-api$ bidirekt validate contracts/generated.yaml --participant petstore_api --environment production
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 petstore_api local contract cannot be deployed to production
 
 storefront (1, deployed):
@@ -128,10 +117,8 @@ storefront (1, deployed):
       · GET /pets/* response 200 at "$.name" (storefront: Pet.name)
 [1]
 petstore-api$ bidirekt publish contracts/generated.yaml --participant petstore_api --version 2
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 petstore_api contract publish successful
 petstore-api$ bidirekt can-i-deploy petstore_api --version 2 --environment production
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 petstore_api 2 cannot be deployed to production
 
 storefront (1, deployed):
