@@ -70,19 +70,15 @@ final class TagsToResources
 
             return;
         }
-        foreach ($bodies as $tag) {
-            $this->addBodyClass($tag, $comment->element);
-        }
-        $this->tagsToDeclarations($handler, $bodies);
+        $this->tagsToDeclarations($handler, $bodies, $comment->element);
     }
 
-    private function addBodyClass(CommentTag $tag, Node $element): void
+    /**
+     * @param list<string>|null $match the body's schema name and list name, null when the tag names no body
+     */
+    private function addBodyClass(?array $match, SourceLocation $location, Node $element): void
     {
-        $arguments = $tag->arguments;
-        if ($tag->keyword === 'response') {
-            array_shift($arguments);
-        }
-        if (preg_match(self::BODY_PATTERN, implode(' ', $arguments), $match) !== 1) {
+        if ($match === null) {
             return;
         }
         // `\` and `namespace\` alone name no class.
@@ -90,13 +86,13 @@ final class TagsToResources
             return;
         }
         $class = NameContextVisitor::classNameToFullyQualified(NameContextVisitor::nodeToNameContext($element), $match[1]);
-        $this->bodyClasses->addBody($match[1], $class, $tag->location);
+        $this->bodyClasses->addBody($match[1], $class, $location);
     }
 
     /**
      * @param list<CommentTag> $bodies
      */
-    private function tagsToDeclarations(CommentTag $handler, array $bodies): void
+    private function tagsToDeclarations(CommentTag $handler, array $bodies, Node $element): void
     {
         $errors = [];
         $lists = [];
@@ -107,6 +103,12 @@ final class TagsToResources
         $request = null;
         $responses = [];
         foreach ($bodies as $tag) {
+            $arguments = $tag->arguments;
+            if ($tag->keyword === 'response') {
+                array_shift($arguments);
+            }
+            $match = self::argumentsToMatch($arguments);
+            $this->addBodyClass($match, $tag->location, $element);
             if ($tag->error !== null) {
                 $errors[] = $tag->error;
 
@@ -118,7 +120,7 @@ final class TagsToResources
 
                     continue;
                 }
-                $body = self::argumentsToBody($tag->arguments, $tag->location, $lists);
+                $body = self::argumentsToBody($arguments, $match, $tag->location, $lists);
                 if ($body instanceof Diagnostic) {
                     $errors[] = $body;
 
@@ -128,7 +130,7 @@ final class TagsToResources
 
                 continue;
             }
-            $response = self::tagToResponse($tag, $responses, $lists);
+            $response = self::tagToResponse($tag, $match, $responses, $lists);
             if ($response instanceof Diagnostic) {
                 $errors[] = $response;
 
@@ -180,10 +182,11 @@ final class TagsToResources
     }
 
     /**
+     * @param list<string>|null $match
      * @param list<Response> $declared
      * @param list<NamedSchema> $lists
      */
-    private static function tagToResponse(CommentTag $tag, array $declared, array &$lists): Response|Diagnostic
+    private static function tagToResponse(CommentTag $tag, ?array $match, array $declared, array &$lists): Response|Diagnostic
     {
         $arguments = $tag->arguments;
         $status = array_shift($arguments);
@@ -199,7 +202,7 @@ final class TagsToResources
                 return new Diagnostic(sprintf('response status "%s" is declared more than once in this comment: keep one', $status), $tag->location);
             }
         }
-        $body = self::argumentsToBody($arguments, $tag->location, $lists);
+        $body = self::argumentsToBody($arguments, $match, $tag->location, $lists);
         if ($body instanceof Diagnostic) {
             return $body;
         }
@@ -208,16 +211,30 @@ final class TagsToResources
     }
 
     /**
+     * @param list<string> $arguments a body tag's arguments after the status
+     * @return list<string>|null the schema name and the list name, null when the arguments name no body
+     */
+    private static function argumentsToMatch(array $arguments): ?array
+    {
+        if (preg_match(self::BODY_PATTERN, implode(' ', $arguments), $match) !== 1) {
+            return null;
+        }
+
+        return $match;
+    }
+
+    /**
      * @param list<string> $arguments
+     * @param list<string>|null $match the arguments read by argumentsToMatch
      * @param list<NamedSchema> $lists
      */
-    private static function argumentsToBody(array $arguments, SourceLocation $location, array &$lists): Body|Diagnostic
+    private static function argumentsToBody(array $arguments, ?array $match, SourceLocation $location, array &$lists): Body|Diagnostic
     {
         if ($arguments === []) {
             return new Body(null, $location);
         }
         $text = implode(' ', $arguments);
-        if (preg_match(self::BODY_PATTERN, $text, $match) !== 1) {
+        if ($match === null) {
             return new Diagnostic(
                 sprintf('cannot read "%s" as a body: write "<schema>", "<schema>[]" or "<schema>[] as <name>"', $text),
                 $location,
