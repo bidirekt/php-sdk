@@ -46,6 +46,29 @@ publish() {
   compose run --rm -T -w "/work/$1" cli publish ${schemas:+contracts/ $schemas} --participant "$2" --version "$3" 2>&1 </dev/null
 }
 
+# Creates the environment $3, publishes the provider fixture $1 as petstore_api at the version $2 and records its
+# deployment there.
+deploy() {
+  if ! output=$(cli create-environment "$3") ||
+    ! output=$(publish "$1" petstore_api "$2") ||
+    ! output=$(cli record-deployment petstore_api --version "$2" --environment "$3"); then
+    echo "FAIL deploy $1 as petstore_api"
+    printf '%s\n' "$output" | sed 's/^/  /'
+    exit 1
+  fi
+}
+
+# Checks the participant $1 can be deployed to the environment $2, naming the fixture $3 and the provider fixture $4
+# it is checked against.
+expect_deployable() {
+  if ! output=$(cli can-i-deploy "$1" --version 1 --environment "$2"); then
+    echo "FAIL $3 cannot be deployed against $4"
+    printf '%s\n' "$output" | sed 's/^/  /'
+    exit 1
+  fi
+  echo "ok $3 can be deployed against $4"
+}
+
 # Checks the participant $1 cannot be deployed to the environment $2 and the report carries the break $5,
 # naming the fixture $3 and the provider fixture $4 it is checked against.
 expect_break() {
@@ -88,24 +111,18 @@ done
 echo "$published published, $rejected rejected"
 [ "$rejected" = 0 ]
 
-provider=graphql-graph-only
-if ! output=$(cli create-environment production) ||
-  ! output=$(cli create-participant petstore_api) ||
-  ! output=$(publish "$provider" petstore_api 1) ||
-  ! output=$(cli record-deployment petstore_api --version 1 --environment production); then
-  echo "FAIL deploy $provider as petstore_api"
+if ! output=$(cli create-participant petstore_api); then
+  echo "FAIL create petstore_api"
   printf '%s\n' "$output" | sed 's/^/  /'
   exit 1
 fi
 
+provider=graphql-graph-only
+deploy "$provider" 1 production
+
 compatible=graphql-consumer-reads-nullable-name
 compatible_participant=e2e_$(printf '%s' "$compatible" | tr - _)
-if ! output=$(cli can-i-deploy "$compatible_participant" --version 1 --environment production); then
-  echo "FAIL $compatible cannot be deployed against $provider"
-  printf '%s\n' "$output" | sed 's/^/  /'
-  exit 1
-fi
-echo "ok $compatible can be deployed against $provider"
+expect_deployable "$compatible_participant" production "$compatible" "$provider"
 
 consumer=graphql-consumer-handlers-with-enum
 consumer_participant=e2e_$(printf '%s' "$consumer" | tr - _)
@@ -132,22 +149,11 @@ petstore_api (1, deployed):
 expect_break "$enum_participant" production "$enum_consumer" "$provider" "$expected_enum_break"
 
 renamed_provider=graphql-graph-renamed-type
-if ! output=$(cli create-environment staging) ||
-  ! output=$(publish "$renamed_provider" petstore_api 2) ||
-  ! output=$(cli record-deployment petstore_api --version 2 --environment staging); then
-  echo "FAIL deploy $renamed_provider as petstore_api"
-  printf '%s\n' "$output" | sed 's/^/  /'
-  exit 1
-fi
+deploy "$renamed_provider" 2 staging
 
 typename_consumer=graphql-consumer-typename
 typename_participant=e2e_$(printf '%s' "$typename_consumer" | tr - _)
-if ! output=$(cli can-i-deploy "$typename_participant" --version 1 --environment production); then
-  echo "FAIL $typename_consumer cannot be deployed against $provider"
-  printf '%s\n' "$output" | sed 's/^/  /'
-  exit 1
-fi
-echo "ok $typename_consumer can be deployed against $provider"
+expect_deployable "$typename_participant" production "$typename_consumer" "$provider"
 
 expected_typename_break="$typename_participant 1 cannot be deployed to staging
 
