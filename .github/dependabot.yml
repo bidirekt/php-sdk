@@ -15,9 +15,7 @@ updates:
       actions-minor-patch:
         update-types: ['minor', 'patch']
   - package-ecosystem: docker-compose
-    directories:
-      - /tests/e2e
-      - /tests/scenarios
+    directory: /tests/e2e
     schedule:
       interval: weekly
     cooldown:
