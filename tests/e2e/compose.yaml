@@ -48,7 +48,7 @@ services:
       - work:/work
 
   cli:
-    image: ghcr.io/bidirekt/cli:0.5.1
+    image: ghcr.io/bidirekt/cli:0.6.0
     profiles: [cli]
     network_mode: service:broker
     working_dir: /work
