@@ -6,7 +6,9 @@ namespace Bidirekt\PhpSdk\Writer\Protocols\Graphql;
 
 use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlBlock;
 use Bidirekt\PhpSdk\Model\Protocols\Graphql\Operation;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\SchemaUse;
 use Bidirekt\PhpSdk\Writer\YamlMap;
+use Bidirekt\PhpSdk\Writer\YamlSequence;
 
 final class BlockToYaml
 {
@@ -37,11 +39,26 @@ final class BlockToYaml
     private static function operationToYaml(Operation $operation): YamlMap
     {
         $field = new YamlMap();
-        if ($operation->arguments !== null) {
-            $field->add('arguments', $operation->arguments->schema);
+        if ($operation->arguments !== [null]) {
+            $field->add('arguments', self::usesToYaml($operation->arguments));
         }
-        $field->add('returns', $operation->returns->schema);
+        $field->add('returns', self::usesToYaml($operation->returns));
 
         return $field;
+    }
+
+    /**
+     * One schema as its name, several as a list of names, with `~` for a handler that sends no arguments.
+     *
+     * @param list<SchemaUse|null> $uses
+     */
+    private static function usesToYaml(array $uses): string|YamlSequence
+    {
+        $names = array_map(static fn(?SchemaUse $use): ?string => $use?->schema, $uses);
+        if (count($names) === 1 && $names[0] !== null) {
+            return $names[0];
+        }
+
+        return new YamlSequence($names);
     }
 }

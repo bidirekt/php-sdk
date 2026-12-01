@@ -7,7 +7,7 @@ namespace Bidirekt\PhpSdk\Writer;
 /**
  * A list of strings is a flow sequence of double-quoted scalars.
  *
- * @phpstan-type Value YamlMap|list<string>|string|bool|null
+ * @phpstan-type Value YamlMap|YamlSequence|list<string>|string|bool|null
  */
 final class YamlMap
 {
@@ -19,7 +19,7 @@ final class YamlMap
     /**
      * @param Value $value
      */
-    public function add(int|string $key, YamlMap|array|string|bool|null $value): void
+    public function add(int|string $key, YamlMap|YamlSequence|array|string|bool|null $value): void
     {
         $this->pairs[] = [$key, $value];
     }
@@ -29,7 +29,7 @@ final class YamlMap
      *
      * @param Value $value
      */
-    public function set(int|string $key, YamlMap|array|string|bool|null $value): void
+    public function set(int|string $key, YamlMap|YamlSequence|array|string|bool|null $value): void
     {
         foreach ($this->pairs as $index => [$existing]) {
             if ($existing === $key) {

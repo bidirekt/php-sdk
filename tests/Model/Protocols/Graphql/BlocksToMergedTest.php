@@ -20,35 +20,29 @@ final class BlocksToMergedTest extends TestCase
 
     public function testWritesTheSameCallOfSeveralHandlersOnce(): void
     {
-        $merged = BlocksToMerged::sideBlocksToMerged([self::consumed(self::pet(1, 'Pet')), self::consumed(self::pet(10, 'Pet'))]);
+        $merged = BlocksToMerged::sideBlocksToMerged([self::consumed(self::pet(1, null, 'Pet')), self::consumed(self::pet(10, null, 'Pet'))]);
 
         self::assertSame([], $merged->errors);
-        self::assertEquals(new GraphqlBlock([self::pet(1, 'Pet')]), $merged->block);
+        self::assertEquals(new GraphqlBlock([self::pet(1, null, 'Pet')]), $merged->block);
     }
 
-    public function testRejectsTheSameCallReturningAnotherSchemaAtBothPlaces(): void
+    public function testJoinsTheDistinctSchemasOfEveryHandlerInByteOrderWithoutArgumentsFirst(): void
     {
-        $merged = BlocksToMerged::sideBlocksToMerged([self::consumed(self::pet(1, 'MaybePet')), self::consumed(self::pet(10, 'Pet'))]);
+        $merged = BlocksToMerged::sideBlocksToMerged([
+            self::consumed(self::pet(1, 'PetByNameArgs', 'Pet')),
+            self::consumed(self::pet(4, null, 'MaybePet')),
+            self::consumed(self::pet(7, 'PetArgs', 'Pet')),
+            self::consumed(self::pet(10, 'PetArgs', 'MaybePet')),
+        ]);
 
-        $message = 'returns of query pet consumed from "petstore_api" is declared as MaybePet and Pet: declare the same returns in every handler';
-        self::assertEquals(
-            [new Diagnostic($message, new SourceLocation(self::CLIENT, 2)), new Diagnostic($message, new SourceLocation(self::CLIENT, 11))],
-            $merged->errors,
-        );
-    }
-
-    public function testRejectsArgumentsDeclaredInOneHandlerOnlyAtBothPlaces(): void
-    {
-        $withArguments = self::pet(10, 'Pet');
-        $withArguments->arguments = new SchemaUse('PetArgs', new SourceLocation(self::CLIENT, 12));
-
-        $merged = BlocksToMerged::sideBlocksToMerged([self::consumed(self::pet(1, 'Pet')), self::consumed($withArguments)]);
-
-        $message = 'arguments of query pet consumed from "petstore_api" is declared in one handler and not in another: declare the same arguments in every handler';
-        self::assertEquals(
-            [new Diagnostic($message, new SourceLocation(self::CLIENT, 1)), new Diagnostic($message, new SourceLocation(self::CLIENT, 12))],
-            $merged->errors,
-        );
+        self::assertSame([], $merged->errors);
+        self::assertEquals(new GraphqlBlock([new Operation(
+            'query',
+            'pet',
+            [null, self::use('PetArgs', 7), self::use('PetByNameArgs', 1)],
+            [self::use('MaybePet', 5), self::use('Pet', 2)],
+            new SourceLocation(self::CLIENT, 1),
+        )]), $merged->block);
     }
 
     public function testKeepsTheGraphWrittenFirstAndRejectsAnotherName(): void
@@ -71,8 +65,15 @@ final class BlocksToMergedTest extends TestCase
         return new SideBlock('petstore_api', new GraphqlBlock([$operation]));
     }
 
-    private static function pet(int $line, string $returns): Operation
+    private static function pet(int $line, ?string $arguments, string $returns): Operation
     {
-        return new Operation('query', 'pet', null, new SchemaUse($returns, new SourceLocation(self::CLIENT, $line + 1)), new SourceLocation(self::CLIENT, $line));
+        $argumentsUse = $arguments === null ? null : self::use($arguments, $line);
+
+        return new Operation('query', 'pet', [$argumentsUse], [self::use($returns, $line + 1)], new SourceLocation(self::CLIENT, $line));
+    }
+
+    private static function use(string $schema, int $line): SchemaUse
+    {
+        return new SchemaUse($schema, new SourceLocation(self::CLIENT, $line));
     }
 }

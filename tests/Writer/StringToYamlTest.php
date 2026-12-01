@@ -119,6 +119,30 @@ final class StringToYamlTest extends TestCase
         self::assertSame($expected, StringToYaml::stringToYaml($key, self::INDENT, true));
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public function flowScalarProvider(): array
+    {
+        return [
+            'name' => ['PetArgs', 'PetArgs'],
+            'space' => ['a b', 'a b'],
+            'comma' => ['a,b', '"a,b"'],
+            'closing bracket' => ['x]', '"x]"'],
+            'opening brace' => ['{x', '"{x"'],
+            'core null word' => ['null', '"null"'],
+            'quote inside' => ['a"b', 'a"b'],
+        ];
+    }
+
+    /**
+     * @dataProvider flowScalarProvider
+     */
+    public function testWritesAFlowSequenceItemAsTheYamlLibraryDoes(string $value, string $expected): void
+    {
+        self::assertSame($expected, StringToYaml::stringToFlowScalar($value, self::INDENT));
+    }
+
     public function testCountsLengthInUtf16CodeUnits(): void
     {
         self::assertSame(4, StringToYaml::stringToUtf16Length("a\u{e9}\u{1f600}"));

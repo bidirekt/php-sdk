@@ -449,7 +449,7 @@ final class ContractToYamlTest extends TestCase
         self::assertSame(self::HEADER . self::FREE_TEXT_YAML, self::toYaml($contract));
     }
 
-    public function testWritesTheGraphqlBlocksWithTheirScalarsAndArguments(): void
+    public function testWritesTheGraphqlBlocksWithTheirScalarsArgumentsAndTypeNames(): void
     {
         $at = new SourceLocation('src/Client.php', 1);
         $bornAt = new PrimitiveNode('string');
@@ -459,14 +459,14 @@ final class ContractToYamlTest extends TestCase
         $contract = new Contract(
             ['graphql' => new GraphqlBlock([], new Graph('petstore_graph', $at))],
             ['petstore_api' => ['graphql' => new GraphqlBlock([
-                new Operation('mutation', 'adoptPet', new SchemaUse('AdoptArgs', $at), new SchemaUse('Pet', $at), $at),
-                new Operation('query', 'pets', null, new SchemaUse('PetList', $at), $at),
-                new Operation('query', 'pet', new SchemaUse('PetArgs', $at), new SchemaUse('Pet', $at), $at),
+                new Operation('mutation', 'adoptPet', [new SchemaUse('AdoptArgs', $at)], [new SchemaUse('Pet', $at)], $at),
+                new Operation('query', 'pets', [null], [new SchemaUse('PetList', $at)], $at),
+                new Operation('query', 'pet', [null, new SchemaUse('PetArgs', $at)], [new SchemaUse('Pet', $at), new SchemaUse('PetName', $at)], $at),
             ])]],
             [new NamedSchema('Pet', new ObjectNode([
                 new Property('bornAt', self::flagged($bornAt, false, true), $at),
                 new Property('reviews', $reviews, $at),
-            ]), $at)],
+            ]), $at), new NamedSchema('Status', GraphqlExtra::nodeToTyped(new EnumNode(['AVAILABLE']), 'PetStatus'), $at)],
         );
 
         self::assertSame(
@@ -479,8 +479,8 @@ final class ContractToYamlTest extends TestCase
                     graphql:
                       query:
                         pet:
-                          arguments: PetArgs
-                          returns: Pet
+                          arguments: [~, PetArgs]
+                          returns: [Pet, PetName]
                         pets:
                           returns: PetList
                       mutation:
@@ -500,6 +500,10 @@ final class ContractToYamlTest extends TestCase
                         items:
                           ref: Review
                         arguments: ReviewsArgs
+                  Status:
+                    type: enum
+                    members: ["AVAILABLE"]
+                    name: PetStatus
 
                 YAML,
             self::toYaml($contract),

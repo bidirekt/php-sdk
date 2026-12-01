@@ -36,7 +36,7 @@ final class GraphqlProtocol implements Protocol
         }
         $references = [];
         foreach ($block->operations as $operation) {
-            foreach ([$operation->arguments, $operation->returns] as $use) {
+            foreach ([...$operation->arguments, ...$operation->returns] as $use) {
                 if ($use !== null) {
                     $references[] = new Reference($use->schema, $use->location, self::NAME);
                 }
@@ -69,6 +69,6 @@ final class GraphqlProtocol implements Protocol
             return null;
         }
 
-        return sprintf('%s is GraphQL\'s name: write %s', $schema, $primitive);
+        return sprintf('%s is GraphQL\'s name: write %s, or [\'scalar\' => \'%s\'] (scalar:%s in a tag) to declare that GraphQL type', $schema, $primitive, $schema, $schema);
     }
 }

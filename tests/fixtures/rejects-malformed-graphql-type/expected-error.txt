@@ -1,0 +1,2 @@
+clients.php:6 "graphqlType" is empty: write a name or leave "graphqlType" out
+clients.php:13 cannot read "graphqlType=[Owner]" in "@bidirekt schema": write "graphqlType=<name>"

@@ -35,7 +35,7 @@ final class ConsumedOperation
     {
         [$schema, $derived] = ReturnsToSchema::returnsToSchema($this->returns, $this->returnsLocation);
         array_push($read->derived, ...$derived);
-        $operation = new Operation($this->kind, $this->name, $this->arguments, new SchemaUse($schema, $this->returnsLocation), $this->location);
+        $operation = new Operation($this->kind, $this->name, [$this->arguments], [new SchemaUse($schema, $this->returnsLocation)], $this->location);
         $read->blocks[] = new SideBlock($this->provider, new GraphqlBlock([$operation]));
     }
 }

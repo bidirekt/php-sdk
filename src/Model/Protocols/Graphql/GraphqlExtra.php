@@ -9,7 +9,8 @@ use Bidirekt\PhpSdk\Model\PrimitiveNode;
 use Bidirekt\PhpSdk\Model\SchemaNode;
 
 /**
- * GraphQL's own options of a field: a custom scalar in place of its type, and the arguments the call passes to it.
+ * GraphQL's own options of a field: a custom scalar in place of its type, and the arguments the call passes to it;
+ * and of a schema, the GraphQL type it is sent as.
  */
 final class GraphqlExtra implements NodeExtra
 {
@@ -21,7 +22,17 @@ final class GraphqlExtra implements NodeExtra
     public function __construct(
         public ?string $scalar = null,
         public ?string $arguments = null,
+        public ?string $graphqlType = null,
     ) {}
+
+    public static function nodeToTyped(SchemaNode $node, ?string $graphqlType): SchemaNode
+    {
+        if ($graphqlType !== null) {
+            $node->extra = new self(graphqlType: $graphqlType);
+        }
+
+        return $node;
+    }
 
     public static function scalarToNode(string $scalar): SchemaNode
     {

@@ -148,6 +148,17 @@ petstore_api (1, deployed):
       · query status returns at \"\$\""
 expect_break "$enum_participant" production "$enum_consumer" "$provider" "$expected_enum_break"
 
+joined_consumer=graphql-consumer-joins-reads-of-one-field
+joined_participant=e2e_$(printf '%s' "$joined_consumer" | tr - _)
+expected_joined_break="$joined_participant 1 cannot be deployed to production
+
+petstore_api (1, deployed):
+  PetWithNickname.nickname — $joined_participant reads it, but petstore_api doesn't provide it
+    → $joined_participant: stop reading it
+    → petstore_api: provide it
+      · query pet returns at \"\$.nickname\""
+expect_break "$joined_participant" production "$joined_consumer" "$provider" "$expected_joined_break"
+
 renamed_provider=graphql-graph-renamed-type
 deploy "$renamed_provider" 2 staging
 

@@ -822,7 +822,7 @@ Each error goes to stderr as `file:line message`, with the file relative to the 
 
 | Attribute                    | Goes on                                                                                         | Arguments                                                                                        |
 | ---------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `#[BidirektSchema]`          | a class, an enum with string values, or a handler ([without a class](#schemas-without-a-class)) | `name`, `fields`                                                                                 |
+| `#[BidirektSchema]`          | a class, an enum with string values, or a handler ([without a class](#schemas-without-a-class)) | `name`, `fields`, `graphqlType`                                                                  |
 | `#[BidirektField]`           | a property or a promoted constructor parameter, or `new BidirektField(...)` in `fields:`        | `name`, `type`, `items`, `values`, `optional`, `nullable`, `description`, `union`                |
 | `#[BidirektRestProvider]`    | a method, a function, a closure or an arrow function                                            | `method`, `path`, `responses`, `request`                                                         |
 | `#[BidirektRestConsumer]`    | a method, a function, a closure or an arrow function                                            | `provider`, `method`, `path`, `responses`, `request`                                             |
@@ -849,7 +849,7 @@ An argument is read from the code, never run: a literal, an array, `X::class`, a
 
 A promoted constructor parameter is a field like a property. An annotation on a parameter that is not promoted, or on a `static` property, is not read, and `generate` warns.
 
-In a GraphQL contract, `#[BidirektGraphqlField]` takes the place of `#[BidirektField]` on a field that needs GraphQL's own options, and `@bidirekt graphql field` that of `@bidirekt field`. They take the options above, plus `scalar: 'DateTime'`, a custom scalar that replaces the field's type at the bottom of its lists and is written as `type: scalar, name: DateTime`, and `arguments: ReviewsArgs::class`, the schema of the arguments the call passes to the field, as `first` in `reviews(first: 10)`. In a tag, `scalar=DateTime` and `arguments=ReviewsArgs`. A field takes one of the two attributes, never both.
+In a GraphQL contract, `#[BidirektGraphqlField]` takes the place of `#[BidirektField]` on a field that needs GraphQL's own options, and `@bidirekt graphql field` that of `@bidirekt field`. They take the options above, plus `scalar: 'DateTime'`, a custom scalar or a built-in one (`ID`, `String`, `Int`, `Float`, `Boolean`) that replaces the field's type at the bottom of its lists and is written as `type: scalar, name: DateTime`, and `arguments: ReviewsArgs::class`, the schema of the arguments the call passes to the field, as `first` in `reviews(first: 10)`. In a tag, `scalar=DateTime` and `arguments=ReviewsArgs`. A field takes one of the two attributes, never both.
 
 ### Handlers
 
@@ -882,7 +882,17 @@ Without a request (no `request` argument, no `@bidirekt request`), the resource 
 | an enum                 | `['enum' => ['AVAILABLE', 'SOLD'], 'name' => 'Status']`                                 | `enum:AVAILABLE\|SOLD as Status`                 | `Status`        |
 | a union                 | `['union' => ['Pet' => Pet::class, 'Owner' => Owner::class], 'name' => 'SearchResult']` | `union={Pet: Pet, Owner: Owner} as SearchResult` | `SearchResult`  |
 
-A primitive, a scalar, an enum or a union also takes the place of the schema in a nullable or a list (`['nullable' => 'integer']`, `'string[]'`, `scalar:DateTime?[]`). Each key of a union is the name of one of its types in the provider's GraphQL schema, and its value the schema the call reads from that type. Each form but a schema returned as it is becomes a schema of the contract, with the name above, and `name` in the attribute or `as <name>` in the tag gives it another one. They name only a schema `generate` creates: `@bidirekt returns Pet as MyPet` stops `generate`; to call it `MyPet`, name the schema itself. An enum or a union in a nullable or a list is a schema of its own, under the name it declares, and the nullable or the list references it under the name above: `['nullable' => ['enum' => ['AVAILABLE', 'SOLD'], 'name' => 'Status']]` and `enum:AVAILABLE|SOLD? as Status` both write `Status` and `StatusOrNull`. A scalar in a nullable or a list takes no name of its own: the name goes on the nullable or the list. GraphQL's own names of the built-in scalars, as `Int` or `Boolean`, are not schemas: write `integer` or `boolean`.
+A primitive, a scalar, an enum or a union also takes the place of the schema in a nullable or a list (`['nullable' => 'integer']`, `'string[]'`, `scalar:DateTime?[]`). Each key of a union is the name of one of its types in the provider's GraphQL schema, and its value the schema the call reads from that type. Each form but a schema returned as it is becomes a schema of the contract, with the name above, and `name` in the attribute or `as <name>` in the tag gives it another one. They name only a schema `generate` creates: `@bidirekt returns Pet as MyPet` stops `generate`; to call it `MyPet`, name the schema itself. An enum or a union in a nullable or a list is a schema of its own, under the name it declares, and the nullable or the list references it under the name above: `['nullable' => ['enum' => ['AVAILABLE', 'SOLD'], 'name' => 'Status']]` and `enum:AVAILABLE|SOLD? as Status` both write `Status` and `StatusOrNull`. A scalar in a nullable or a list takes no name of its own: the name goes on the nullable or the list. GraphQL's own names of the built-in scalars, as `Int` or `Boolean`, are not schemas: write `integer` or `boolean`, which accept any GraphQL type of that shape, or `['scalar' => 'ID']` and `scalar:ID` to send that exact GraphQL type, written as `type: scalar, name: ID`.
+
+`graphqlType` on `#[BidirektSchema]`, or `graphqlType=PetInput` on `@bidirekt schema`, declares the GraphQL type a class or an enum is sent or read as, written as `name: PetInput` on its schema: the check then breaks when the provider's type has another name. Without it, a type the provider renames with the same shape doesn't break. The broker takes it on an object or an enum that only GraphQL reaches, and never on the schema of `arguments` itself, which is no GraphQL type: put it on the input objects inside.
+
+The same field called by several handlers is written once. A handler that declares other `arguments` or `returns` adds them: one schema is written as its name, several as a list in alphabetical order, with `~` first for a handler that sends no arguments, and the broker checks each one as if each handler were alone:
+
+```yaml
+pet:
+  arguments: [~, PetArgs]
+  returns: [PetWithName, PetWithStatus]
+```
 
 ### Tags
 
@@ -890,7 +900,7 @@ A tag is `@bidirekt <keyword>` at the start of a line of a `/** */` docblock, wi
 
 | Tag                                                             | Goes                                                                                              |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `@bidirekt schema` or `@bidirekt schema name=PetResponse`       | above a class or an enum with string values                                                       |
+| `@bidirekt schema [name=PetResponse] [graphqlType=Pet]`         | above a class or an enum with string values                                                       |
 | `@bidirekt field [key=value ...]`                               | above a property, or a promoted constructor parameter                                             |
 | `@bidirekt schema <Name>` and `@bidirekt field <name> type=...` | in a handler's docblock ([without a class](#schemas-without-a-class))                             |
 | `@bidirekt rest provides <METHOD> <path>`                       | above a method, a function, a closure, or a route call like `$app->get(...)` or `Route::get(...)` |

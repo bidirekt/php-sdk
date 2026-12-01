@@ -34,6 +34,7 @@ final class TagArgumentsToOptions
         'union' => '"union={<key>: <schema>, ...}"',
         'scalar' => '"scalar=<name>"',
         'arguments' => '"arguments=<schema>"',
+        'graphqlType' => '"graphqlType=<name>"',
     ];
 
     public const SCHEMA_NAME_PATTERN = '/^[^\s<>[\],:={}]+$/';
@@ -86,6 +87,7 @@ final class TagArgumentsToOptions
         }
         $options->name = $values['name'] ?? null;
         $options->description = $values['description'] ?? null;
+        $options->graphqlType = $values['graphqlType'] ?? null;
         if (isset($values['optional'])) {
             $options->optional = $values['optional'] === 'true';
         }
@@ -121,7 +123,7 @@ final class TagArgumentsToOptions
 
             return self::unreadable($argument, $tag, $usage);
         }
-        if (($key === 'scalar' || $key === 'arguments') && preg_match(self::SCHEMA_NAME_PATTERN, $value) !== 1) {
+        if (in_array($key, ['scalar', 'arguments', 'graphqlType'], true) && preg_match(self::SCHEMA_NAME_PATTERN, $value) !== 1) {
             return self::unreadable($argument, $tag, $usage);
         }
         if ($key === 'union' && self::valueToUnion($value) === null) {

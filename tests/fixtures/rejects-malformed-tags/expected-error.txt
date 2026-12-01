@@ -10,5 +10,5 @@ pets.php:54 cannot read "Pet[] as" as a body: write "<schema>", "<schema>[]" or 
 pets.php:61 "@bidirekt response" needs a "@bidirekt rest provides" or "@bidirekt rest consumes" tag in the same comment
 pets.php:68 "@bidirekt" needs a keyword: use rest, request, response, graphql, arguments, returns, graph, schema or field
 pets.php:69 unknown tag "@bidirekt handles": use rest, request, response, graphql, arguments, returns, graph, schema or field
-pets.php:76 cannot read "Status" in "@bidirekt schema": write "name=<name>"
+pets.php:76 cannot read "Status" in "@bidirekt schema": write "<key>=<value>" with key name or graphqlType
 pets.php:85 response status "0200" must be written as 200

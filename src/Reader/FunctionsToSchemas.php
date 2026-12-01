@@ -8,6 +8,7 @@ use Bidirekt\PhpSdk\BidirektSchema;
 use Bidirekt\PhpSdk\Model\Diagnostic;
 use Bidirekt\PhpSdk\Model\NamedSchema;
 use Bidirekt\PhpSdk\Model\ObjectNode;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlExtra;
 use PhpParser\Node\FunctionLike;
 
 /**
@@ -77,6 +78,11 @@ final class FunctionsToSchemas
         if ($name instanceof Diagnostic) {
             return [null, [...$errors, $name]];
         }
+        $graphqlType = $arguments->nameArgument('graphqlType');
+        if ($graphqlType instanceof Diagnostic) {
+            $errors[] = $graphqlType;
+            $graphqlType = null;
+        }
         $properties = [];
         if (isset($arguments->values['fields'])) {
             [$properties, $fieldErrors] = $this->declaredFields->fieldsToProperties($arguments->values['fields']);
@@ -86,6 +92,6 @@ final class FunctionsToSchemas
             $errors[] = new Diagnostic(sprintf('schema "%s" has no field: declare at least one field in "fields"', $name), $attribute->location);
         }
 
-        return [new NamedSchema($name, new ObjectNode($properties), $attribute->location), $errors];
+        return [new NamedSchema($name, GraphqlExtra::nodeToTyped(new ObjectNode($properties), $graphqlType), $attribute->location), $errors];
     }
 }

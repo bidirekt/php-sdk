@@ -10,7 +10,7 @@ use Bidirekt\PhpSdk\Writer\YamlMap;
 final class FieldExtraToYaml
 {
     /**
-     * `type: scalar` with its `name` in place of the node's type, and `arguments` beside it.
+     * `type: scalar` with its `name` in place of the node's type, `arguments` beside it, and a schema's `name`.
      */
     public static function extraToYaml(GraphqlExtra $extra, YamlMap $fields): void
     {
@@ -20,6 +20,9 @@ final class FieldExtraToYaml
         }
         if ($extra->arguments !== null) {
             $fields->add('arguments', $extra->arguments);
+        }
+        if ($extra->graphqlType !== null) {
+            $fields->add('name', $extra->graphqlType);
         }
     }
 }
