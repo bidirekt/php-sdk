@@ -45,7 +45,7 @@ final class BlocksToMerged
             foreach ($blocks as $own) {
                 array_push($operations, ...$own->operations);
             }
-            $block->operations = $merger->operationsToMerged($operations, $provider);
+            $block->operations = self::operationsToMerged($operations);
         }
 
         return new MergedBlock($block, array_values($merger->errors));
@@ -75,10 +75,13 @@ final class BlocksToMerged
     }
 
     /**
+     * Joins the operations of every handler that calls the same field: each distinct schema of its `arguments` and
+     * its `returns` once, in byte order, with a handler that sends no arguments first.
+     *
      * @param list<Operation> $operations
      * @return list<Operation>
      */
-    private function operationsToMerged(array $operations, string $provider): array
+    private static function operationsToMerged(array $operations): array
     {
         $groups = [];
         foreach ($operations as $operation) {
@@ -86,37 +89,39 @@ final class BlocksToMerged
         }
         $merged = [];
         foreach ($groups as $group) {
-            $first = array_shift($group);
-            $described = sprintf('%s %s consumed from "%s"', $first->kind, $first->name, $provider);
-            foreach ($group as $other) {
-                $this->usesToConflict('arguments', $first->arguments, $other->arguments, $first, $other, $described);
-                $this->usesToConflict('returns', $first->returns, $other->returns, $first, $other, $described);
+            $arguments = [];
+            $returns = [];
+            foreach ($group as $operation) {
+                array_push($arguments, ...$operation->arguments);
+                array_push($returns, ...$operation->returns);
             }
-            $merged[] = $first;
+            $withoutArguments = in_array(null, $arguments, true) ? [null] : [];
+            $first = $group[0];
+            $merged[] = new Operation(
+                $first->kind,
+                $first->name,
+                [...$withoutArguments, ...self::usesToDistinct(array_filter($arguments))],
+                self::usesToDistinct($returns),
+                $first->location,
+            );
         }
 
         return $merged;
     }
 
-    private function usesToConflict(string $use, ?SchemaUse $firstUse, ?SchemaUse $otherUse, Operation $first, Operation $other, string $described): void
+    /**
+     * @param array<SchemaUse> $uses
+     * @return list<SchemaUse>
+     */
+    private static function usesToDistinct(array $uses): array
     {
-        if ($firstUse?->schema === $otherUse?->schema) {
-            return;
+        $bySchema = [];
+        foreach ($uses as $use) {
+            $bySchema[$use->schema] ??= $use;
         }
-        if ($firstUse === null || $otherUse === null) {
-            $this->addConflict(
-                sprintf('%s of %s is declared in one handler and not in another: declare the same %s in every handler', $use, $described, $use),
-                $firstUse->location ?? $first->location,
-                $otherUse->location ?? $other->location,
-            );
+        ksort($bySchema, SORT_STRING);
 
-            return;
-        }
-        $this->addConflict(
-            sprintf('%s of %s is declared as %s and %s: declare the same %s in every handler', $use, $described, $firstUse->schema, $otherUse->schema, $use),
-            $firstUse->location,
-            $otherUse->location,
-        );
+        return array_values($bySchema);
     }
 
     private function addConflict(string $message, SourceLocation $first, SourceLocation $other): void

@@ -39,6 +39,18 @@ final class StringToYaml
         return self::stringToPlain($value, $indent, $implicitKey);
     }
 
+    /**
+     * A scalar inside a flow collection, where a line break or a flow indicator is never plain.
+     */
+    public static function stringToFlowScalar(string $value, string $indent): string
+    {
+        if (preg_match('/[\n[\]{},]/', $value) === 1) {
+            return self::stringToQuoted($value, $indent, false);
+        }
+
+        return self::stringToYaml($value, $indent, false);
+    }
+
     public static function stringToDoubleQuoted(string $value, string $indent, bool $implicitKey): string
     {
         $json = self::stringToJson($value);

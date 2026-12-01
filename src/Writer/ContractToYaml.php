@@ -188,7 +188,7 @@ final class ContractToYaml
     /**
      * @param Value $value
      */
-    private function pairToText(int|string $key, YamlMap|array|string|bool|null $value, string $indent): string
+    private function pairToText(int|string $key, YamlMap|YamlSequence|array|string|bool|null $value, string $indent): string
     {
         $childIndent = $indent . self::INDENT_STEP;
         $keyText = (string) $key;
@@ -218,13 +218,16 @@ final class ContractToYaml
      *
      * @param Value $value
      */
-    private function valueToText(YamlMap|array|string|bool|null $value, string $indent): string
+    private function valueToText(YamlMap|YamlSequence|array|string|bool|null $value, string $indent): string
     {
         if ($value instanceof YamlMap) {
             return $this->mapToText($value, $indent);
         }
         if (is_array($value)) {
             return $this->flowSequenceToText($value, $indent);
+        }
+        if ($value instanceof YamlSequence) {
+            return self::sequenceToText($value, $indent);
         }
         if (is_string($value)) {
             return $this->scalarToYaml($value, $indent, false);
@@ -239,6 +242,13 @@ final class ContractToYaml
     private function scalarToYaml(string $value, string $indent, bool $implicitKey): string
     {
         return $this->scalars[sprintf('%d%s|%s', $implicitKey, $indent, $value)] ??= StringToYaml::stringToYaml($value, $indent, $implicitKey);
+    }
+
+    private static function sequenceToText(YamlSequence $sequence, string $indent): string
+    {
+        $items = array_map(static fn(?string $item): string => $item === null ? '~' : StringToYaml::stringToFlowScalar($item, $indent), $sequence->items);
+
+        return '[' . implode(', ', $items) . ']';
     }
 
     /**

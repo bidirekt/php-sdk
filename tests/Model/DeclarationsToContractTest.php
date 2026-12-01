@@ -88,14 +88,14 @@ final class DeclarationsToContractTest extends TestCase
 
     public function testRejectsAGraphqlNameOfABuiltInScalarWithThePrimitiveToWrite(): void
     {
-        $returns = new Operation('query', 'petCount', null, new SchemaUse('Int', new SourceLocation('src/A.php', 3)), new SourceLocation('src/A.php', 2));
+        $returns = new Operation('query', 'petCount', [null], [new SchemaUse('Int', new SourceLocation('src/A.php', 3))], new SourceLocation('src/A.php', 2));
 
         $result = DeclarationsToContract::declarationsToContract(
             new Declarations(['graphql' => [new SideBlock('petstore_api', new GraphqlBlock([$returns]))]]),
             Protocols::all(),
         );
 
-        self::assertEquals([new Diagnostic('Int is GraphQL\'s name: write integer', new SourceLocation('src/A.php', 3))], $result->errors);
+        self::assertEquals([new Diagnostic('Int is GraphQL\'s name: write integer, or [\'scalar\' => \'Int\'] (scalar:Int in a tag) to declare that GraphQL type', new SourceLocation('src/A.php', 3))], $result->errors);
     }
 
     public function testRejectsTheArgumentsOfAFieldThatNameNoSchemaAtTheFieldLine(): void

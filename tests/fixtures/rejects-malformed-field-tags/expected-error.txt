@@ -1,4 +1,4 @@
-pets.php:3 cannot read "Pet" in "@bidirekt schema": write "name=<name>"
+pets.php:3 cannot read "Pet" in "@bidirekt schema": write "<key>=<value>" with key name or graphqlType
 pets.php:8 cannot name an anonymous class: declare it with "@bidirekt schema name=<name>"
 pets.php:16 cannot read "kind=integer" in "@bidirekt field": write "<key>=<value>" with key type, items, values, name, optional, nullable, description or union
 pets.php:19 cannot read "integer" in "@bidirekt field": write "<key>=<value>" with key type, items, values, name, optional, nullable, description or union

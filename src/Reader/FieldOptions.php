@@ -18,6 +18,7 @@ final class FieldOptions
      * @param SchemaNode|null $declared the type a tag's `type=`, `items=`, `values=` or `union=` declare, null when none does
      * @param string|null $protocol the protocol whose field annotation declares the field, null for the core's
      * @param NodeExtra|null $extra the options of that protocol
+     * @param string|null $graphqlType the GraphQL type a schema tag declares
      */
     public function __construct(
         public ?string $name = null,
@@ -27,6 +28,7 @@ final class FieldOptions
         public ?SchemaNode $declared = null,
         public ?string $protocol = null,
         public ?NodeExtra $extra = null,
+        public ?string $graphqlType = null,
     ) {}
 
     /**

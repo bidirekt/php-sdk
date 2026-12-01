@@ -10,6 +10,7 @@ use Bidirekt\PhpSdk\Model\Diagnostic;
 use Bidirekt\PhpSdk\Model\NamedSchema;
 use Bidirekt\PhpSdk\Model\ObjectNode;
 use Bidirekt\PhpSdk\Model\Property;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlExtra;
 use Bidirekt\PhpSdk\Protocols\GraphqlProtocol;
 use Bidirekt\PhpSdk\Reader\Protocols\Graphql\FieldArgumentsToExtra;
 
@@ -63,8 +64,8 @@ final class ClassesToSchemas
             array_push($schemaClasses, ...$reader->fileToSchemaClasses($file));
         }
         $schemas = $reader->unreadSchemas;
-        foreach ($schemaClasses as [$declaration, $name, $fields, $form]) {
-            $schemas[] = $reader->classToSchema($declaration, $name, $fields, $form);
+        foreach ($schemaClasses as [$declaration, $name, $annotation]) {
+            $schemas[] = $reader->classToSchema($declaration, $name, $annotation);
         }
         foreach ($files as $file) {
             $reader->fileToFieldWarnings($file);
@@ -80,10 +81,9 @@ final class ClassesToSchemas
     /**
      * Registers the schema names of the file's class-likes, so every reference resolves before a field is read.
      *
-     * @return list<array{ClassDeclaration, string, ConstantValue|null, AnnotationForm}> the class, its schema
-     *                                                                                  name, its `fields:` and its
-     *                                                                                  annotation, for each class
-     *                                                                                  whose fields are to be read
+     * @return list<array{ClassDeclaration, string, SchemaAnnotation}> the class, its schema name and its
+     *                                                                  annotation, for each class whose fields
+     *                                                                  are to be read
      */
     private function fileToSchemaClasses(FileSummary $file): array
     {
@@ -101,9 +101,8 @@ final class ClassesToSchemas
     /**
      * Registers the schema name of a class-like with `#[BidirektSchema]` or `@bidirekt schema`.
      *
-     * @return array{ClassDeclaration, string, ConstantValue|null, AnnotationForm}|null the class, its schema name,
-     *                                                                                  its `fields:` and its annotation,
-     *                                                                                  when its fields are to be read
+     * @return array{ClassDeclaration, string, SchemaAnnotation}|null the class, its schema name and its
+     *                                                                 annotation, when its fields are to be read
      */
     private function classToSchemaClass(ClassSummary $class, FileSummary $file): ?array
     {
@@ -128,23 +127,24 @@ final class ClassesToSchemas
             return null;
         }
 
-        return $this->namedToSchemaClass($class, $file, $annotation->declaredName, $annotation->form, $annotation->fields);
+        return $this->namedToSchemaClass($class, $file, $annotation);
     }
 
     /**
      * Registers the schema name of an annotated class-like: an enum's schema is read at once.
      *
-     * @return array{ClassDeclaration, string, ConstantValue|null, AnnotationForm}|null
+     * @return array{ClassDeclaration, string, SchemaAnnotation}|null
      */
-    private function namedToSchemaClass(ClassSummary $class, FileSummary $file, ?string $declared, AnnotationForm $form, ?ConstantValue $fields): ?array
+    private function namedToSchemaClass(ClassSummary $class, FileSummary $file, SchemaAnnotation $annotation): ?array
     {
-        $declaration = $this->classToDeclaration($class, $file, $declared, $form);
+        $declared = $annotation->declaredName;
+        $declaration = $this->classToDeclaration($class, $file, $declared, $annotation->form);
         if ($declaration === null) {
             return null;
         }
         $name = SchemaNaming::schemaToName($declared, $declaration->name);
         if ($class->kind === 'enum') {
-            $this->schemas->addEnum($class, $name);
+            $this->schemas->addEnum($class, $name, $annotation->graphqlType);
             $schema = $this->schemas->enumToSchema($declaration);
             if (is_array($schema)) {
                 $this->addErrors($schema);
@@ -155,7 +155,7 @@ final class ClassesToSchemas
         }
         $this->schemas->addClass($class, $name);
 
-        return [$declaration, $name, $fields, $form];
+        return [$declaration, $name, $annotation];
     }
 
     /**
@@ -215,12 +215,12 @@ final class ClassesToSchemas
     }
 
     /**
-     * A schema with no field is still declared, so the references to it add no error of their own.
-     *
-     * @param ConstantValue|null $declaredFields the `fields:` of its #[BidirektSchema], which come after the annotated ones
+     * A schema with no field is still declared, so the references to it add no error of their own. The `fields:`
+     * of its #[BidirektSchema] come after the annotated ones.
      */
-    private function classToSchema(ClassDeclaration $declaration, string $name, ?ConstantValue $declaredFields, AnnotationForm $form): NamedSchema
+    private function classToSchema(ClassDeclaration $declaration, string $name, SchemaAnnotation $annotation): NamedSchema
     {
+        $declaredFields = $annotation->fields;
         [$members, $complete] = $this->classToMembers($declaration, new ClassScope($declaration, $declaration), []);
         $properties = [];
         foreach ($members as $member) {
@@ -232,7 +232,7 @@ final class ClassesToSchemas
             }
             $properties[] = $property;
         }
-        $fix = sprintf('annotate at least one field with %s', $form->fieldAnnotation);
+        $fix = sprintf('annotate at least one field with %s', $annotation->form->fieldAnnotation);
         if ($declaredFields !== null) {
             [$declared, $errors] = $this->declaredFields->fieldsToProperties($declaredFields);
             $this->addErrors($errors);
@@ -245,7 +245,7 @@ final class ClassesToSchemas
             $this->addErrors([new Diagnostic(sprintf('schema "%s" has no field: %s', $name, $fix), $location)]);
         }
 
-        return new NamedSchema($name, new ObjectNode($properties), $location);
+        return new NamedSchema($name, GraphqlExtra::nodeToTyped(new ObjectNode($properties), $annotation->graphqlType), $location);
     }
 
     /**

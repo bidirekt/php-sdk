@@ -1,5 +1,5 @@
-clients.php:5 Int is GraphQL's name: write integer
-clients.php:13 Float is GraphQL's name: write float
-clients.php:21 Boolean is GraphQL's name: write boolean
-clients.php:29 String is GraphQL's name: write string
-clients.php:37 ID is GraphQL's name: write string
+clients.php:5 Int is GraphQL's name: write integer, or ['scalar' => 'Int'] (scalar:Int in a tag) to declare that GraphQL type
+clients.php:13 Float is GraphQL's name: write float, or ['scalar' => 'Float'] (scalar:Float in a tag) to declare that GraphQL type
+clients.php:21 Boolean is GraphQL's name: write boolean, or ['scalar' => 'Boolean'] (scalar:Boolean in a tag) to declare that GraphQL type
+clients.php:29 String is GraphQL's name: write string, or ['scalar' => 'String'] (scalar:String in a tag) to declare that GraphQL type
+clients.php:37 ID is GraphQL's name: write string, or ['scalar' => 'ID'] (scalar:ID in a tag) to declare that GraphQL type

@@ -15,5 +15,6 @@ final class BidirektSchema
     public function __construct(
         public ?string $name = null,
         public array $fields = [],
+        public ?string $graphqlType = null,
     ) {}
 }

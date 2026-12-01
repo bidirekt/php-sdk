@@ -1,8 +1,0 @@
-clients.php:30 arguments of query pet consumed from "petstore_api" is declared as PetArgs and PetByNameArgs: declare the same arguments in every handler
-clients.php:30 returns of query pet consumed from "petstore_api" is declared as MaybePet and Pet: declare the same returns in every handler
-clients.php:33 arguments of mutation adoptPet consumed from "petstore_api" is declared in one handler and not in another: declare the same arguments in every handler
-clients.php:39 arguments of query pet consumed from "petstore_api" is declared as PetArgs and PetByNameArgs: declare the same arguments in every handler
-clients.php:39 returns of query pet consumed from "petstore_api" is declared as MaybePet and Pet: declare the same returns in every handler
-clients.php:42 arguments of mutation adoptPet consumed from "petstore_api" is declared in one handler and not in another: declare the same arguments in every handler
-tagged.php:5 returns of mutation deletePet consumed from "petstore_api" is declared as Boolean and BooleanOrNull: declare the same returns in every handler
-tagged.php:13 returns of mutation deletePet consumed from "petstore_api" is declared as Boolean and BooleanOrNull: declare the same returns in every handler

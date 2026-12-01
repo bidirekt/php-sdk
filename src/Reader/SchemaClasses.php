@@ -8,6 +8,7 @@ use Bidirekt\PhpSdk\BidirektSchema;
 use Bidirekt\PhpSdk\Model\Diagnostic;
 use Bidirekt\PhpSdk\Model\EnumNode;
 use Bidirekt\PhpSdk\Model\NamedSchema;
+use Bidirekt\PhpSdk\Model\Protocols\Graphql\GraphqlExtra;
 use Bidirekt\PhpSdk\Model\SourceLocation;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\Enum_;
@@ -23,7 +24,7 @@ final class SchemaClasses
     /** @var array<int, string> class summary id => schema name */
     private array $classNames = [];
 
-    /** @var array<int, string> enum summary id => name declared by its #[BidirektSchema] */
+    /** @var array<int, array{string, string|null}> enum summary id => schema name and GraphQL type its annotation declares */
     private array $enumNames = [];
 
     /** @var array<int, NamedSchema|list<Diagnostic>|null> enum summary id => schema, why it cannot be one, or null for an enum without string values */
@@ -44,9 +45,9 @@ final class SchemaClasses
         return $this->classNames[spl_object_id($class->summary)] ?? null;
     }
 
-    public function addEnum(ClassSummary $enum, string $name): void
+    public function addEnum(ClassSummary $enum, string $name, ?string $graphqlType): void
     {
-        $this->enumNames[spl_object_id($enum)] = $name;
+        $this->enumNames[spl_object_id($enum)] = [$name, $graphqlType];
     }
 
     public static function isStringEnum(ClassSummary $class): bool
@@ -90,7 +91,7 @@ final class SchemaClasses
     {
         $id = spl_object_id($enum->summary);
         if (!array_key_exists($id, $this->enumSchemas)) {
-            $this->enumSchemas[$id] = $this->enumToReadSchema($enum, $this->enumNames[$id] ?? null);
+            $this->enumSchemas[$id] = $this->enumToReadSchema($enum, ...$this->enumNames[$id] ?? [null, null]);
         }
 
         return $this->enumSchemas[$id];
@@ -101,7 +102,7 @@ final class SchemaClasses
      *                          like one in vendor/, whose annotation is read here
      * @return NamedSchema|list<Diagnostic>|null
      */
-    private function enumToReadSchema(ClassDeclaration $enum, ?string $name): NamedSchema|array|null
+    private function enumToReadSchema(ClassDeclaration $enum, ?string $name, ?string $graphqlType): NamedSchema|array|null
     {
         if ($name === null) {
             $read = $this->classToAnnotation($enum->summary, $enum->file);
@@ -111,13 +112,14 @@ final class SchemaClasses
                     return $errors;
                 }
                 $name = $annotation?->declaredName;
+                $graphqlType = $annotation?->graphqlType;
             }
         }
         if (!self::isStringEnum($enum->summary)) {
             return null;
         }
 
-        return $this->enumToNewSchema($enum, $name ?? SchemaNaming::classToShortName($enum->name));
+        return $this->enumToNewSchema($enum, $name ?? SchemaNaming::classToShortName($enum->name), $graphqlType);
     }
 
     /**
@@ -178,8 +180,12 @@ final class SchemaClasses
         if ($declared instanceof Diagnostic) {
             return [null, [...$errors, $declared]];
         }
+        $graphqlType = $arguments->nameArgument('graphqlType');
+        if ($graphqlType instanceof Diagnostic) {
+            return [null, [...$errors, $graphqlType]];
+        }
 
-        return [new SchemaAnnotation($declared, AnnotationForm::attribute(), $arguments->values['fields'] ?? null, $errors === []), $errors];
+        return [new SchemaAnnotation($declared, AnnotationForm::attribute(), $arguments->values['fields'] ?? null, $errors === [], $graphqlType), $errors];
     }
 
     /**
@@ -193,7 +199,7 @@ final class SchemaClasses
                 $tag->location,
             )]];
         }
-        $options = TagArgumentsToOptions::argumentsToOptions($tag, $tag->arguments, ['name']);
+        $options = TagArgumentsToOptions::argumentsToOptions($tag, $tag->arguments, ['name', 'graphqlType']);
         if ($options instanceof Diagnostic) {
             return [null, [$options]];
         }
@@ -204,7 +210,7 @@ final class SchemaClasses
             }
         }
 
-        return [new SchemaAnnotation($options->name, AnnotationForm::tag(), null), []];
+        return [new SchemaAnnotation($options->name, AnnotationForm::tag(), null, graphqlType: $options->graphqlType), []];
     }
 
     /**
@@ -245,7 +251,7 @@ final class SchemaClasses
     /**
      * @return NamedSchema|list<Diagnostic>
      */
-    private function enumToNewSchema(ClassDeclaration $enum, string $name): NamedSchema|array
+    private function enumToNewSchema(ClassDeclaration $enum, string $name, ?string $graphqlType): NamedSchema|array
     {
         if ($enum->summary->cases === []) {
             return [new Diagnostic(sprintf('%s has no cases: add a case with a string value', $enum->summary->description), $enum->summary->location)];
@@ -278,6 +284,6 @@ final class SchemaClasses
             return $errors;
         }
 
-        return new NamedSchema($name, new EnumNode($members), $enum->summary->location);
+        return new NamedSchema($name, GraphqlExtra::nodeToTyped(new EnumNode($members), $graphqlType), $enum->summary->location);
     }
 }

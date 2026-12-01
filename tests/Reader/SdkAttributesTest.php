@@ -152,7 +152,7 @@ final class SdkAttributesTest extends TestCase
     {
         $field = new BidirektField('petId');
         $attributes = [
-            [new BidirektSchema('Pet', [$field]), ['Pet', [$field]]],
+            [new BidirektSchema('Pet', [$field], 'PetInput'), ['Pet', [$field], 'PetInput']],
             [
                 new BidirektField('pet_name', 'string', 'Item', 'Value', true, false, 'The name', ['card' => 'Card']),
                 ['pet_name', 'string', 'Item', 'Value', true, false, 'The name', ['card' => 'Card']],
