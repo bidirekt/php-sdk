@@ -85,7 +85,7 @@ compose up -d --wait
 # docker compose run reads all of a stdin that is not a terminal, such as a script piped to sh.
 BIDIREKT_API_KEY=$(compose run --rm -T setup </dev/null)
 export BIDIREKT_API_KEY
-if ! output=$(compose run -T bidirekt create-environment production 2>&1 </dev/null); then
+if ! output=$(compose run -T cli create-environment production 2>&1 </dev/null); then
   printf 'bidirekt create-environment failed: %s\n' "$output" >&2
   exit 1
 fi
@@ -100,7 +100,7 @@ fail() {
 
 # Runs a bidirekt command in the scenario's copy, or prints why it failed and returns 1.
 bidirekt() {
-  if ! output=$(compose run -T -w "/work/$name" bidirekt "$@" 2>&1 </dev/null); then
+  if ! output=$(compose run -T -w "/work/$name" cli "$@" 2>&1 </dev/null); then
     broker_log=1
     fail "$name" "bidirekt $1 failed:
 $output"
@@ -112,7 +112,7 @@ $output"
 # transcript. bidirekt runs in the CLI's image, anything else in the service's PHP.
 run_step() {
   case $2 in
-    bidirekt | 'bidirekt '*) set -- --entrypoint sh -w "/work/$name/$1" bidirekt -c "exec 2>&1; $2" ;;
+    bidirekt | 'bidirekt '*) set -- --entrypoint sh -w "/work/$name/$1" cli -c "exec 2>&1; $2" ;;
     *) set -- -w "/sdk/tests/scenarios/$name/$1" "php-$(cat "$dir/$name/$1/.php-version")" sh -c "exec 2>&1; $2" ;;
   esac
   code=0
