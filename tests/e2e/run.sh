@@ -39,6 +39,16 @@ if ! output=$(compose run --rm -T php 2>&1 </dev/null); then
   exit 1
 fi
 
+# Names the participant of the fixture $1: the fixture name, cut to the broker's 42-character limit with a checksum that keeps it unique.
+participant_for() {
+  if [ ${#1} -le 42 ]; then
+    printf '%s' "$1"
+    return
+  fi
+  head=$(printf '%s' "$1" | cut -c1-31)
+  printf '%s-%s' "${head%-}" "$(printf '%s' "$1" | cksum | cut -d' ' -f1)"
+}
+
 # Publishes the fixture $1 from its folder as the participant $2 at the version $3: its contracts/ folder alone,
 # as the command with no argument reads it, or with the fixture's SDL beside it.
 publish() {
@@ -95,7 +105,7 @@ published=0
 rejected=0
 for expected in "$fixtures"/*/expected.yaml; do
   fixture=$(basename "$(dirname "$expected")")
-  participant=e2e_$(printf '%s' "$fixture" | tr - _)
+  participant=$(participant_for "$fixture")
 
   if output=$(cli create-participant "$participant") &&
     output=$(publish "$fixture" "$participant" 1); then
@@ -121,11 +131,11 @@ provider=graphql-graph-only
 deploy "$provider" 1 production
 
 compatible=graphql-consumer-reads-nullable-name
-compatible_participant=e2e_$(printf '%s' "$compatible" | tr - _)
+compatible_participant=$(participant_for "$compatible")
 expect_deployable "$compatible_participant" production "$compatible" "$provider"
 
 consumer=graphql-consumer-handlers-with-enum
-consumer_participant=e2e_$(printf '%s' "$consumer" | tr - _)
+consumer_participant=$(participant_for "$consumer")
 expected_break="$consumer_participant 1 cannot be deployed to production
 
 petstore_api (1, deployed):
@@ -138,7 +148,7 @@ petstore_api (1, deployed):
 expect_break "$consumer_participant" production "$consumer" "$provider" "$expected_break"
 
 enum_consumer=graphql-returns-enum
-enum_participant=e2e_$(printf '%s' "$enum_consumer" | tr - _)
+enum_participant=$(participant_for "$enum_consumer")
 expected_enum_break="$enum_participant 1 cannot be deployed to production
 
 petstore_api (1, deployed):
@@ -149,7 +159,7 @@ petstore_api (1, deployed):
 expect_break "$enum_participant" production "$enum_consumer" "$provider" "$expected_enum_break"
 
 joined_consumer=graphql-consumer-joins-reads-of-one-field
-joined_participant=e2e_$(printf '%s' "$joined_consumer" | tr - _)
+joined_participant=$(participant_for "$joined_consumer")
 expected_joined_break="$joined_participant 1 cannot be deployed to production
 
 petstore_api (1, deployed):
@@ -163,7 +173,7 @@ renamed_provider=graphql-graph-renamed-type
 deploy "$renamed_provider" 2 staging
 
 typename_consumer=graphql-consumer-typename
-typename_participant=e2e_$(printf '%s' "$typename_consumer" | tr - _)
+typename_participant=$(participant_for "$typename_consumer")
 expect_deployable "$typename_participant" production "$typename_consumer" "$provider"
 
 expected_typename_break="$typename_participant 1 cannot be deployed to staging
