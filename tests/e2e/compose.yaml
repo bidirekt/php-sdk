@@ -37,7 +37,7 @@ services:
       - ./setup.sh:/setup.sh:ro
 
   php:
-    image: composer:2.11.2
+    image: composer:2.11.3
     profiles: [php]
     entrypoint: [sh, /checkout/tests/e2e/generate.sh]
     environment:
