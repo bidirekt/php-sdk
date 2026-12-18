@@ -65,6 +65,7 @@ final class ContractToYaml
     private function rootToYaml(Contract $contract): string
     {
         $root = new YamlMap();
+        $root->add('contract', 'bidirekt');
         if (count($contract->provides) > 0) {
             $root->add('provides', $this->blocksToYaml($contract->provides));
         }
