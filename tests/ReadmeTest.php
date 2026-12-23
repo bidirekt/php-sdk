@@ -168,7 +168,7 @@ final class ReadmeTest extends TestCase
                 self::fail(sprintf('the php block at README line %d is below a line with its path, as `src/Pet.php`', $readmeLine));
             }
             if ($path === null && ($lang === 'yaml' || $lang === 'text')) {
-                self::assertNotSame([], $current['code'], sprintf('the %s block at README line %d follows an example', $lang, $readmeLine));
+                self::assertNotEmpty($current['code'], sprintf('the %s block at README line %d follows an example', $lang, $readmeLine));
                 $current['outputs'][] = ['lang' => $lang, 'line' => $readmeLine, 'body' => $body];
             }
             $index = $closing + 1;

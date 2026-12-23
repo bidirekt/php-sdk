@@ -134,7 +134,7 @@ final class TagsToBlocks
             $errors[] = $returns;
         }
         array_push($this->read->errors, ...$errors);
-        if ($errors !== [] || !is_array($consumed) || !$returns instanceof Returns) {
+        if ($errors !== [] || !$returns instanceof Returns) {
             return;
         }
         [$provider, $kind, $name] = $consumed;
