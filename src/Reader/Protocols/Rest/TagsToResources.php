@@ -168,7 +168,7 @@ final class TagsToResources
         if (count($endpointArguments) !== $count) {
             return new Diagnostic(sprintf('cannot read "%s": write "%s"', $handler->tagToText(), $usage), $handler->location);
         }
-        [$method, $path] = array_slice($endpointArguments, -2);
+        [$method, $path] = array_slice($endpointArguments, $count - 2);
         $uppercase = HandlersToResources::methodToUppercaseError($method, $handler->location);
         if ($uppercase !== null) {
             return $uppercase;
